@@ -46,7 +46,12 @@
               "src/styles.scss"
             ],
             "scripts": [],
-            "browser": "src/main.ts"
+            "browser": "src/main.ts",
+            "stylePreprocessorOptions": {
+                "sass": {
+                    "silenceDeprecations": ["color-functions", "import", "global-builtin"]
+                }
+            }
           },
           "configurations": {
             "production": {
@@ -103,7 +108,12 @@
               "src/styles.scss"
             ],
             "scripts": [],
-            "karmaConfig": "karma.conf.js"
+            "karmaConfig": "karma.conf.js",
+            "stylePreprocessorOptions": {
+                "sass": {
+                    "silenceDeprecations": ["color-functions", "import", "global-builtin"]
+                }
+            }
           }
         },
         "lint": {
