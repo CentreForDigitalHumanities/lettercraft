@@ -38,7 +38,10 @@
       "@mock/*": [
         "./src/mock/*"
       ]
-    }
+    },
+    "types": [
+        "vitest/globals"
+    ]
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
