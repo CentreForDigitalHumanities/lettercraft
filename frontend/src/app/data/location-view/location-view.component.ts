@@ -1,10 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Breadcrumb } from '@shared/breadcrumb/breadcrumb.component';
 import { actionIcons, dataIcons } from '@shared/icons';
 import { locationIcon } from '@shared/icons-utils';
 import { ViewLocationGQL, ViewLocationQuery } from 'generated/graphql';
-import { map, Observable, switchMap } from 'rxjs';
+import { filter, map, Observable, switchMap } from 'rxjs';
 import { entityDescriptionBreadcrumbs } from '../utils/breadcrumbs';
 import { transformEpisode, transformSource } from '../browse/search-item/browse-list-item';
 
@@ -12,6 +12,7 @@ import { transformEpisode, transformSource } from '../browse/search-item/browse-
     selector: 'lc-location-view',
     templateUrl: './location-view.component.html',
     styleUrls: ['./location-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LocationViewComponent {
@@ -19,7 +20,8 @@ export class LocationViewComponent {
         map(params => params['id']),
     );
     data$ = this.id$.pipe(
-        switchMap(id => this.query.watch({ id }).valueChanges),
+        switchMap(id => this.query.watch({ variables: { id } }).valueChanges),
+        filter(result => result.dataState === 'complete'),
         map(result => result.data),
     );
 

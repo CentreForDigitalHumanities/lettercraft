@@ -1,4 +1,4 @@
-import { Component, TemplateRef, ViewChild } from '@angular/core';
+import { Component, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { actionIcons } from '@shared/icons';
 
@@ -6,6 +6,7 @@ import { actionIcons } from '@shared/icons';
     selector: 'lc-download',
     standalone: false,
     templateUrl: './download.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './download.component.scss'
 })
 export class DownloadComponent {
@@ -17,7 +18,7 @@ export class DownloadComponent {
 
     constructor(
         private modalService: NgbModal,
-    ) {}
+    ) { }
 
     open() {
         this.modal = this.modalService.open(this.modalTemplate);

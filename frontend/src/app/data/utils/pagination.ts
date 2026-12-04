@@ -1,14 +1,14 @@
 import { map, filter, switchMap, BehaviorSubject, combineLatest, Observable } from "rxjs";
-import { ApolloQueryResult } from "@apollo/client/core";
+import { ObservableQuery } from "@apollo/client/core";
 import { DestroyRef } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Paginated } from "../shared/paginator/paginator.component";
 
-export interface HasID { id: string }
+export interface HasID { id: string; }
 
 export interface PageQueryGQL<Data> {
-    watch: (variables: {ids: string[]}) =>
-        { valueChanges: Observable<ApolloQueryResult<Data>> }
+    watch: (options: { variables: { ids: string[]; }; }) =>
+        { valueChanges: Observable<ObservableQuery.Result<Data>>; };
 }
 
 export class PageResult<Data, TransformedData = Data> implements Paginated {
@@ -26,8 +26,8 @@ export class PageResult<Data, TransformedData = Data> implements Paginated {
     public pageData$: Observable<TransformedData> = combineLatest([this.ids$, this.page$]).pipe(
         map(([ids, page]) => this.slicePage(ids, page)),
         filter(ids => !!ids.length),
-        switchMap(ids => this.pageQuery.watch({ids}).valueChanges),
-        filter(result => !result.loading && !!result.data),
+        switchMap(ids => this.pageQuery.watch({ variables: { ids } }).valueChanges),
+        filter(result => result.dataState === "complete"),
         map(result => this.transform(result.data))
     );
 
@@ -43,8 +43,8 @@ export class PageResult<Data, TransformedData = Data> implements Paginated {
         ).subscribe(() => this.page$.next(1));
     }
 
-    get page(): number { return this.page$.value }
-    set page(value: number) { this.page$.next(value) }
+    get page(): number { return this.page$.value; }
+    set page(value: number) { this.page$.next(value); }
 
     slicePage<T>(values: T[], page: number): T[] {
         const start = this.pageSize * (page - 1);

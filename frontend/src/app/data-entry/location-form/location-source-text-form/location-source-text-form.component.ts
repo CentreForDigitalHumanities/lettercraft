@@ -1,13 +1,12 @@
-import { Component, DestroyRef, OnDestroy, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormGroup, FormControl } from "@angular/forms";
 import { ToastService } from "@services/toast.service";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 import {
     DataEntryLocationSourceTextGQL,
     DataEntryUpdateLocationGQL,
     DataEntryUpdateLocationMutation,
-    DataEntryUpdateLocationMutationVariables,
 } from "generated/graphql";
 import {
     switchMap,
@@ -37,13 +36,15 @@ type LocationSourceTextForm = {
     selector: "lc-location-source-text-form",
     templateUrl: "./location-source-text-form.component.html",
     styleUrls: ["./location-source-text-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LocationSourceTextFormComponent implements OnInit, OnDestroy {
     private id$ = this.formService.id$;
 
     public location$ = this.id$.pipe(
-        switchMap((id) => this.spaceQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.spaceQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data.spaceDescription),
         shareReplay(1)
     );
@@ -69,7 +70,7 @@ export class LocationSourceTextFormComponent implements OnInit, OnDestroy {
         private toastService: ToastService,
         private spaceQuery: DataEntryLocationSourceTextGQL,
         private updateLocation: DataEntryUpdateLocationGQL
-    ) {}
+    ) { }
 
     ngOnInit(): void {
         this.formService.attachForm(this.formName, this.status$);
@@ -125,17 +126,19 @@ export class LocationSourceTextFormComponent implements OnInit, OnDestroy {
     private performMutation(
         location: LocationSourceText,
         id: string
-    ): Observable<MutationResult<DataEntryUpdateLocationMutation>> {
+    ): Observable<Apollo.MutateResult<DataEntryUpdateLocationMutation>> {
         return this.updateLocation.mutate({
-            spaceData: {
-                ...location,
-                id,
+            variables: {
+                spaceData: {
+                    ...location,
+                    id,
+                },
             },
         });
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryUpdateLocationMutation>
+        result: Apollo.MutateResult<DataEntryUpdateLocationMutation>
     ): void {
         const errors = result.data?.updateSpace?.errors;
         if (errors && errors.length > 0) {

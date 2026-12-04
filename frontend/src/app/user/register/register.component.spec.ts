@@ -35,22 +35,22 @@ describe("RegisterComponent", () => {
 
         httpTestingController.expectNone("/users/registration/");
 
-        expect(component.form.controls.username.invalid).toBeTrue();
+        expect(component.form.controls.username.invalid).toBe(true);
         expect(component.form.controls.username.errors).toEqual({
             required: true,
         });
 
-        expect(component.form.controls.email.invalid).toBeTrue();
+        expect(component.form.controls.email.invalid).toBe(true);
         expect(component.form.controls.email.errors).toEqual({
             required: true,
         });
 
-        expect(component.form.controls.password1.invalid).toBeTrue();
+        expect(component.form.controls.password1.invalid).toBe(true);
         expect(component.form.controls.password1.errors).toEqual({
             required: true,
         });
 
-        expect(component.form.controls.password2.invalid).toBeTrue();
+        expect(component.form.controls.password2.invalid).toBe(true);
         expect(component.form.controls.password2.errors).toEqual({
             required: true,
         });
@@ -94,7 +94,7 @@ describe("RegisterComponent", () => {
         component.form.controls.password2.setValue("password1");
         component.submit();
 
-        expect(component.form.invalid).toBeTrue();
+        expect(component.form.invalid).toBe(true);
         expect(component.form.errors).toEqual({
             passwords: true,
         });
@@ -106,20 +106,18 @@ describe("RegisterComponent", () => {
         component.form.controls.password1.setValue("theonering");
         component.form.controls.password2.setValue("theonering");
 
-        const routerSpy = spyOn(router, "navigate");
+        const routerSpy = vi.spyOn(router, "navigate");
 
-        const loading = TestBed.runInInjectionContext(() =>
-            toSignal(component.loading$),
-        );
+        const loading = TestBed.runInInjectionContext(() => toSignal(component.loading$));
 
         component.submit();
-        expect(loading()).toBeTrue();
-        expect(component.form.valid).toBeTrue();
+        expect(loading()).toBe(true);
+        expect(component.form.valid).toBe(true);
 
         const req = httpTestingController.expectOne("/users/registration/");
         req.flush(null);
 
-        expect(loading()).toBeFalse();
+        expect(loading()).toBe(false);
         expect(toastService.toasts.length).toBe(1);
         expect(routerSpy).toHaveBeenCalledWith(["/"]);
     });
@@ -130,20 +128,18 @@ describe("RegisterComponent", () => {
         component.form.controls.password1.setValue("theonering");
         component.form.controls.password2.setValue("theonering");
 
-        const routerSpy = spyOn(router, "navigate");
+        const routerSpy = vi.spyOn(router, "navigate");
 
-        const loading = TestBed.runInInjectionContext(() =>
-            toSignal(component.loading$),
-        );
+        const loading = TestBed.runInInjectionContext(() => toSignal(component.loading$));
 
         component.submit();
-        expect(loading()).toBeTrue();
-        expect(component.form.valid).toBeTrue();
+        expect(loading()).toBe(true);
+        expect(component.form.valid).toBe(true);
 
         const req = httpTestingController.expectOne("/users/registration/");
-        req.flush({"username":["A user with that username already exists."]}, { status: 400, statusText: "Bad request" });
+        req.flush({ "username": ["A user with that username already exists."] }, { status: 400, statusText: "Bad request" });
 
-        expect(loading()).toBeFalse();
+        expect(loading()).toBe(false);
         expect(toastService.toasts.length).toBe(0);
         expect(routerSpy).not.toHaveBeenCalled();
         expect(component.form.controls.username.errors).toEqual({ invalid: 'A user with that username already exists.' });

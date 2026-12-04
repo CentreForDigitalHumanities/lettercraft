@@ -3,7 +3,7 @@ import { ActivatedRouteSnapshot, Params, ResolveFn } from "@angular/router";
 import { OperationVariables } from "@apollo/client/core";
 import { Apollo, gql, TypedDocumentNode } from "apollo-angular";
 import { CaseStudyTitleQueryQuery, EpisodeTitleQueryQuery, EpisodeTitleQueryQueryVariables, SourceTitleQueryQuery, SourceTitleQueryQueryVariables } from "generated/graphql";
-import { map } from "rxjs";
+import { filter, map } from "rxjs";
 import _ from "underscore";
 
 export const SITE_NAME = 'Lettercraft';
@@ -20,17 +20,24 @@ export const pageTitle = (name: string) => `${name} - ${SITE_NAME}`;
 const queryTitleResolver = <QueryData, QueryVariables extends OperationVariables>(
     queryFromParams: (params: Params) => TypedDocumentNode<QueryData, QueryVariables>,
     titleFromData: (data: QueryData) => string,
+    variables: QueryVariables,
     watchChanges = false,
-    variables?: QueryVariables,
 ): ResolveFn<string> => {
     return (route: ActivatedRouteSnapshot) => {
         const query = queryFromParams(route.params);
         const apollo = inject(Apollo);
-        const query$ = watchChanges ?
-            apollo.watchQuery({ query, variables }).valueChanges :
-            apollo.query({ query, variables });
+
+        const query$ = watchChanges
+            ? apollo.watchQuery({ query, variables }).valueChanges.pipe(
+                filter((result) => result.dataState === 'complete'),
+                map((result) => result.data),
+            )
+            : apollo.query({ query, variables }).pipe(
+                map((result) => result.data),
+                filter((data): data is QueryData => data !== undefined),
+            );
+
         return query$.pipe(
-            map(result => result.data),
             map(titleFromData),
             map(pageTitle),
         );
@@ -49,7 +56,7 @@ const sourceTitleQuery = (params: Params) => gql<SourceTitleQueryQuery, SourceTi
 const sourceFormTitle = (data: SourceTitleQueryQuery) => `Edit ${data.source?.name}`;
 
 export const sourceFormTitleResolver = queryTitleResolver(
-    sourceTitleQuery, sourceFormTitle, false, { editable: true }
+    sourceTitleQuery, sourceFormTitle, { editable: true }, false
 );
 
 const episodeTitleQuery = (params: Params) => gql<EpisodeTitleQueryQuery, EpisodeTitleQueryQueryVariables>(`
@@ -65,7 +72,7 @@ const episodeFormTitle = (data: EpisodeTitleQueryQuery) =>
     `Edit ${data.episode?.name} (${data.episode?.source.name})`;
 
 export const episodeFormTitleResolver = queryTitleResolver(
-    episodeTitleQuery, episodeFormTitle, false, { editable: true }
+    episodeTitleQuery, episodeFormTitle, { editable: true }, false
 );
 
 type EntityDescriptionTitleQueryData<Key extends string> =
@@ -96,7 +103,7 @@ const entityDescriptionFormTitle = <Key extends string>(
 };
 
 export const agentFormTitleResolver = queryTitleResolver(
-    agentTitleQuery, entityDescriptionFormTitle, true, { editable: true }
+    agentTitleQuery, entityDescriptionFormTitle, { editable: true }, true
 );
 
 type LetterTitleQueryData = EntityDescriptionTitleQueryData<'letterDescription'>;
@@ -112,7 +119,7 @@ const letterTitleQuery = (params: Params) => gql<LetterTitleQueryData, unknown>(
 );
 
 export const letterFormTitleResolver = queryTitleResolver(
-    letterTitleQuery, entityDescriptionFormTitle, true, { editable: true }
+    letterTitleQuery, entityDescriptionFormTitle, { editable: true }, true
 );
 
 
@@ -130,7 +137,7 @@ const giftTitleQuery = (params: Params) => gql<GiftTitleQueryData, unknown>(`
 
 
 export const giftFormTitleResolver = queryTitleResolver(
-    giftTitleQuery, entityDescriptionFormTitle, true, { editable: true }
+    giftTitleQuery, entityDescriptionFormTitle, { editable: true }, true
 );
 
 type SpaceTitleQueryData = EntityDescriptionTitleQueryData<'spaceDescription'>;
@@ -146,48 +153,48 @@ const spaceTitleQuery = (params: Params) => gql<SpaceTitleQueryData, unknown>(`
 );
 
 export const spaceFormTitleResolver = queryTitleResolver(
-    spaceTitleQuery, entityDescriptionFormTitle, true, { editable: true }
+    spaceTitleQuery, entityDescriptionFormTitle, { editable: true }, true
 );
 
 const agentViewTitle = (data: AgentTitleQueryData): string =>
     `${data.agentDescription?.name} (${data.agentDescription?.source.name})`;
 
 export const agentViewTitleResolver = queryTitleResolver(
-    agentTitleQuery, agentViewTitle, false, { editable: false }
+    agentTitleQuery, agentViewTitle, { editable: false }, false
 );
 
 const locationViewTitle = (data: SpaceTitleQueryData): string =>
     `${data.spaceDescription?.name} (${data.spaceDescription?.source.name})`;
 
 export const locationViewTitleResolver = queryTitleResolver(
-    spaceTitleQuery, locationViewTitle, false, { editable: false }
+    spaceTitleQuery, locationViewTitle, { editable: false }, false
 );
 
 const letterViewTitle = (data: LetterTitleQueryData): string =>
     `${data.letterDescription?.name} (${data.letterDescription?.source.name})`;
 
 export const letterViewTitleResolver = queryTitleResolver(
-    letterTitleQuery, letterViewTitle, false, { editable: false }
+    letterTitleQuery, letterViewTitle, { editable: false }, false
 );
 
 const giftViewTitle = (data: GiftTitleQueryData): string =>
     `${data.giftDescription?.name} (${data.giftDescription?.source.name})`;
 
 export const giftViewTitleResolver = queryTitleResolver(
-    giftTitleQuery, giftViewTitle, false, { editable: false }
+    giftTitleQuery, giftViewTitle, { editable: false }, false
 );
 
 const sourceViewTitle = (data: SourceTitleQueryQuery) => `${data.source?.name}`;
 
 export const sourceViewTitleResolver = queryTitleResolver(
-    sourceTitleQuery, sourceViewTitle, false, { editable: false }
+    sourceTitleQuery, sourceViewTitle, { editable: false }, false
 );
 
 const episodeViewTitle = (data: EpisodeTitleQueryQuery) =>
     `${data.episode?.name} (${data.episode?.source.name})`;
 
 export const episodeViewTitleResolver = queryTitleResolver(
-    episodeTitleQuery, episodeViewTitle, false, { editable: false }
+    episodeTitleQuery, episodeViewTitle, { editable: false }, false
 );
 
 const caseStudyTitleQuery = (params: Params) => gql<CaseStudyTitleQueryQuery, unknown>(`
@@ -203,5 +210,5 @@ const caseStudyViewTitle = (data: CaseStudyTitleQueryQuery) =>
     data.caseStudy?.name || '';
 
 export const caseStudyViewTitleResolver = queryTitleResolver(
-    caseStudyTitleQuery, caseStudyViewTitle,
+    caseStudyTitleQuery, caseStudyViewTitle, {},
 );

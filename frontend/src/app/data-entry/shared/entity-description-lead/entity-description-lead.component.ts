@@ -1,4 +1,4 @@
-import { Component, Input } from "@angular/core";
+import { Component, Input, ChangeDetectionStrategy } from "@angular/core";
 
 interface Entity {
     description?: string;
@@ -8,6 +8,7 @@ interface Entity {
     selector: "lc-entity-description-lead",
     templateUrl: "./entity-description-lead.component.html",
     styleUrls: ["./entity-description-lead.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EntityDescriptionLeadComponent {

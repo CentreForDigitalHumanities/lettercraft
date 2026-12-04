@@ -1,4 +1,4 @@
-import { Component, forwardRef, HostListener, Input } from '@angular/core';
+import { Component, forwardRef, HostListener, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MultiselectOption } from '../multiselect/multiselect.component';
 
@@ -13,6 +13,7 @@ import { MultiselectOption } from '../multiselect/multiselect.component';
             multi: true,
         },
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LabelSelectComponent implements ControlValueAccessor {

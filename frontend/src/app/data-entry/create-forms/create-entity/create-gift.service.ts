@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable } from '@angular/core';
 import { CreateGiftMutation, DataEntryCreateGiftGQL, DataEntryCreateGiftMutation } from 'generated/graphql';
-import { MutationResult } from 'apollo-angular';
+import { Apollo } from 'apollo-angular';
 import { CreateEntityDescriptionAbstract } from './create-entity-abstract';
 
 
@@ -17,7 +17,7 @@ export class CreateGiftService extends CreateEntityDescriptionAbstract<DataEntry
 
 
     protected resultData(
-        result: MutationResult<DataEntryCreateGiftMutation>
+        result: Apollo.MutateResult<DataEntryCreateGiftMutation>
     ): CreateGiftMutation | undefined {
         return result.data?.createGift || undefined;
     }

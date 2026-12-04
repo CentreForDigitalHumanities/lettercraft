@@ -1,10 +1,6 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "types": [
-      "jasmine"
-    ],
-    "baseUrl": "./",
     "outDir": "./dist/out-tsc",
     "forceConsistentCasingInFileNames": true,
     "strict": true,
@@ -20,28 +16,37 @@
     "moduleResolution": "bundler",
     "importHelpers": true,
     "target": "ES2022",
+    "lib": [
+      "ES2025",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "module": "ES2022",
     "useDefineForClassFields": false,
     "skipLibCheck": true,
-    "lib": [
-      "ES2022",
-      "dom",
-      "esnext.asynciterable"
-    ],
     "paths": {
+      "generated/*": [
+        "./generated/*"
+      ],
       "@env": [
-        "src/environments/environment"
+        "./src/environments/environment"
+      ],
+      "@src/*": [
+        "./src/*"
       ],
       "@services/*": [
-        "src/app/services/*"
+        "./src/app/services/*"
       ],
       "@shared/*": [
-        "src/app/shared/*"
+        "./src/app/shared/*"
       ],
       "@mock/*": [
-        "src/mock/*"
+        "./src/mock/*"
       ]
-    }
+    },
+    "types": [
+        "vitest/globals"
+    ]
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

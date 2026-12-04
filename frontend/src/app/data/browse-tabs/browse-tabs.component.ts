@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, input } from '@angular/core';
+import { Component, computed, DestroyRef, effect, input, ChangeDetectionStrategy } from '@angular/core';
 import { actionIcons, dataIcons } from '@shared/icons';
 import { BehaviorSubject, filter, map } from 'rxjs';
 import { HasID, PageQueryGQL, PageResult } from '../utils/pagination';
@@ -43,12 +43,12 @@ const TAB_METADATA: TabMetadata[] = [
 
 
 export interface TabData {
-    sources?: { id: string }[];
-    episodes?: { id: string }[];
-    agents?: { id: string }[];
-    letters?: { id: string }[];
-    gifts?: { id: string }[];
-    locations?: { id: string }[];
+    sources?: { id: string; }[];
+    episodes?: { id: string; }[];
+    agents?: { id: string; }[];
+    letters?: { id: string; }[];
+    gifts?: { id: string; }[];
+    locations?: { id: string; }[];
 }
 
 type BrowsePageResult =
@@ -64,6 +64,7 @@ type BrowsePageResult =
     selector: 'lc-browse-tabs',
     standalone: false,
     templateUrl: './browse-tabs.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './browse-tabs.component.scss'
 })
 export class BrowseTabsComponent {
@@ -99,8 +100,8 @@ export class BrowseTabsComponent {
 
     filterItem = computed<(i: BrowseListItem) => BrowseListItem>(() =>
         this.hideSource() ?
-        ((item: BrowseListItem) => _.omit(item, 'source') as any)
-        : _.identity
+            ((item: BrowseListItem) => _.omit(item, 'source') as any)
+            : _.identity
     );
 
     constructor(
@@ -114,7 +115,7 @@ export class BrowseTabsComponent {
     ) {
         effect(() => {
             this.focus$.next(_.first(this.tabs()) ?? SearchFocus.Sources);
-        })
+        });
     }
 
     public changeTabs(newNavId: SearchFocus): void {

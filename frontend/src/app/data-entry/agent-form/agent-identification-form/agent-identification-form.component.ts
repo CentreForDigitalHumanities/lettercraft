@@ -1,8 +1,7 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { ToastService } from '@services/toast.service';
-import { MutationResult } from 'apollo-angular';
 import {
     DataEntryAgentIdentificationGQL, DataEntryAgentIdentificationQuery,
     DataEntryUpdateAgentGQL, DataEntryUpdateAgentMutation, UpdateAgentInput
@@ -19,6 +18,7 @@ import { FormService } from '../../shared/form.service';
 import { FormStatus } from '../../shared/types';
 import { listWithQuotes, nameExamples } from '../../shared/utils';
 import { isGroupValidator } from '../validators/validators';
+import { Apollo } from 'apollo-angular';
 
 interface FormData {
     name: string;
@@ -30,6 +30,7 @@ interface FormData {
     selector: 'lc-agent-identification-form',
     templateUrl: './agent-identification-form.component.html',
     styleUrls: ['./agent-identification-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AgentIdentificationFormComponent implements OnDestroy {
@@ -65,7 +66,8 @@ export class AgentIdentificationFormComponent implements OnDestroy {
         this.formService.attachForm(this.formName, this.status$);
 
         this.id$.pipe(
-            switchMap(id => this.agentQuery.watch({ id }).valueChanges),
+            switchMap(id => this.agentQuery.watch({ variables: { id } }).valueChanges),
+            filter(result => result.dataState === "complete"),
             map(result => result.data.agentDescription),
             takeUntilDestroyed(),
         ).subscribe(this.updateFormData.bind(this));
@@ -117,8 +119,9 @@ export class AgentIdentificationFormComponent implements OnDestroy {
     }
 
     private makeMutation(input: UpdateAgentInput):
-        Observable<MutationResult<DataEntryUpdateAgentMutation>> {
-        return this.agentMutation.mutate({ input }, {
+        Observable<Apollo.MutateResult<DataEntryUpdateAgentMutation>> {
+        return this.agentMutation.mutate({
+            variables: { input },
             errorPolicy: 'all',
             refetchQueries: [
                 'DataEntryAgent',
@@ -128,14 +131,13 @@ export class AgentIdentificationFormComponent implements OnDestroy {
         });
     }
 
-    private onMutationResult(result: MutationResult<DataEntryUpdateAgentMutation>): void {
-        if (result.errors?.length) {
+    private onMutationResult(result: Apollo.MutateResult<DataEntryUpdateAgentMutation>): void {
+        if (result.error) {
             this.status$.next('error');
-            const messages = result.errors.map(error => error.message);
             this.toastService.show({
                 type: 'danger',
                 header: 'Failed to save form',
-                body: messages.join('\n\n'),
+                body: result.error.message,
             });
         } else if (result.data?.updateAgent?.errors.length) {
             this.status$.next('error');

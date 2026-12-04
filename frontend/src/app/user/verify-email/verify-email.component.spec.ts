@@ -12,7 +12,7 @@ describe("VerifyEmailComponent", () => {
     let component: VerifyEmailComponent;
     let fixture: ComponentFixture<VerifyEmailComponent>;
     let toastService: ToastService;
-    let httpTestingController: HttpTestingController
+    let httpTestingController: HttpTestingController;
 
     beforeEach(() => {
         TestBed.configureTestingModule({
@@ -47,21 +47,21 @@ describe("VerifyEmailComponent", () => {
         const loading = TestBed.runInInjectionContext(() => toSignal(component.loading$));
 
         component.confirm();
-        expect(loading()).toBeTrue();
+        expect(loading()).toBe(true);
 
         const req = httpTestingController.expectOne('/users/registration/verify-email/');
         req.flush({ detail: "ok" });
 
         expect(toastService.toasts.length).toBe(1);
         expect(toastService.toasts[0].header).toBe('Email verified');
-        expect(loading()).toBeFalse();
+        expect(loading()).toBe(false);
     });
 
     it("should handle a failed email verification", () => {
         const loading = TestBed.runInInjectionContext(() => toSignal(component.loading$));
 
         component.confirm();
-        expect(loading()).toBeTrue();
+        expect(loading()).toBe(true);
 
         const req = httpTestingController.expectOne('/users/registration/verify-email/');
         req.flush({
@@ -70,6 +70,6 @@ describe("VerifyEmailComponent", () => {
 
         expect(toastService.toasts.length).toBe(1);
         expect(toastService.toasts[0].header).toBe('Email verification failed');
-        expect(loading()).toBeFalse();
+        expect(loading()).toBe(false);
     });
 });

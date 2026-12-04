@@ -30,11 +30,11 @@ describe("ResetPasswordComponent", () => {
 
     it("should check missing input", () => {
         component.submit();
-        expect(component.form.controls.new_password1.invalid).toBeTrue();
+        expect(component.form.controls.new_password1.invalid).toBe(true);
         expect(component.form.controls.new_password1.errors).toEqual({
             required: true
         });
-        expect(component.form.controls.new_password2.invalid).toBeTrue();
+        expect(component.form.controls.new_password2.invalid).toBe(true);
         expect(component.form.controls.new_password2.errors).toEqual({
             required: true
         });
@@ -46,7 +46,7 @@ describe("ResetPasswordComponent", () => {
             token: "hijklm",
             new_password1: "balrogofmorgoth",
             new_password2: "balrogofmorgoth"
-        })
+        });
         component.submit();
 
         const req = httpTestingController.expectOne("/users/password/reset/confirm/");
@@ -56,7 +56,7 @@ describe("ResetPasswordComponent", () => {
             status: 400, statusText: "Bad request"
         });
 
-        expect(component.form.invalid).toBeTrue();
+        expect(component.form.invalid).toBe(true);
         expect(component.form.controls.uid.errors).toEqual({
             'invalid': 'Invalid value'
         });
@@ -68,7 +68,7 @@ describe("ResetPasswordComponent", () => {
             token: "hijklm",
             new_password1: "balrogofmorgoth",
             new_password2: "balrogofmorgoth"
-        })
+        });
         component.submit();
 
         const req = httpTestingController.expectOne("/users/password/reset/confirm/");
@@ -78,7 +78,7 @@ describe("ResetPasswordComponent", () => {
             status: 400, statusText: "Bad request"
         });
 
-        expect(component.form.invalid).toBeTrue();
+        expect(component.form.invalid).toBe(true);
         expect(component.form.controls.token.errors).toEqual({
             'invalid': 'Invalid value'
         });
@@ -95,7 +95,7 @@ describe("ResetPasswordComponent", () => {
 
         httpTestingController.expectNone("/users/password/reset/confirm/");
 
-        expect(component.form.invalid).toBeTrue();
+        expect(component.form.invalid).toBe(true);
         expect(component.form.errors).toEqual({
             'passwords': true
         });
@@ -109,20 +109,18 @@ describe("ResetPasswordComponent", () => {
             new_password2: "balrogofmorgoth"
         });
 
-        const loading = TestBed.runInInjectionContext(() =>
-            toSignal(component.loading$)
-        );
+        const loading = TestBed.runInInjectionContext(() => toSignal(component.loading$));
 
         component.submit();
-        expect(loading()).toBeTrue();
-        expect(component.form.valid).toBeTrue();
+        expect(loading()).toBe(true);
+        expect(component.form.valid).toBe(true);
 
         const req = httpTestingController.expectOne("/users/password/reset/confirm/");
         req.flush({
             detail: "Password has been reset with the new password."
         });
 
-        expect(loading()).toBeFalse();
+        expect(loading()).toBe(false);
         expect(toastService.toasts.length).toBe(1);
     });
 });

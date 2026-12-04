@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { UserRegistration } from "../models/user";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import {
@@ -25,6 +25,7 @@ type RegisterForm = {
     selector: "lc-register",
     templateUrl: "./register.component.html",
     styleUrls: ["./register.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class RegisterComponent implements OnInit {

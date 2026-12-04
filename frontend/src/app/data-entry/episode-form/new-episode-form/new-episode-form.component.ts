@@ -5,6 +5,7 @@ import {
     Input,
     OnInit,
     Output,
+    ChangeDetectionStrategy
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
@@ -22,6 +23,7 @@ type NewEpisodeForm = {
     selector: "lc-new-episode-form",
     templateUrl: "./new-episode-form.component.html",
     styleUrls: ["./new-episode-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class NewEpisodeFormComponent implements OnInit {
@@ -44,7 +46,7 @@ export class NewEpisodeFormComponent implements OnInit {
         private destroyRef: DestroyRef,
         private toastService: ToastService,
         private updateEpisode: DataEntryCreateEpisodeGQL
-    ) {}
+    ) { }
 
     ngOnInit(): void {
         if (this.sourceId) {
@@ -61,15 +63,13 @@ export class NewEpisodeFormComponent implements OnInit {
         this.mutationStarted.emit();
         const episodeData = this.form.getRawValue();
         this.updateEpisode
-            .mutate(
-                { episodeData },
-                {
-                    update: (cache) =>
-                        cache.evict({
-                            fieldName: "source",
-                        }),
-                }
-            )
+            .mutate({
+                variables: { episodeData },
+                update: (cache) =>
+                    cache.evict({
+                        fieldName: "source",
+                    }),
+            })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((result) => {
                 const errors = result.data?.createEpisode?.errors;

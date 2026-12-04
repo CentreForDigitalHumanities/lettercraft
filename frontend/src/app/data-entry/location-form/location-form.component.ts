@@ -1,4 +1,4 @@
-import { Component, DestroyRef } from "@angular/core";
+import { Component, DestroyRef, ChangeDetectionStrategy } from "@angular/core";
 import { Router } from "@angular/router";
 import { actionIcons, dataIcons } from "@shared/icons";
 import {
@@ -7,13 +7,13 @@ import {
     DataEntrySpaceDescriptionGQL,
     DataEntrySpaceDescriptionQuery,
 } from "generated/graphql";
-import { map, share, switchMap } from "rxjs";
+import { filter, map, share, switchMap } from "rxjs";
 import { FormService } from "../shared/form.service";
 import { ModalService } from "@services/modal.service";
 import { ToastService } from "@services/toast.service";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ApolloCache } from "@apollo/client/core";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 import { Breadcrumb } from "@shared/breadcrumb/breadcrumb.component";
 
 type QueriedLocation = NonNullable<
@@ -25,6 +25,7 @@ type QueriedLocation = NonNullable<
     templateUrl: "./location-form.component.html",
     styleUrls: ["./location-form.component.scss"],
     providers: [FormService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LocationFormComponent {
@@ -33,7 +34,8 @@ export class LocationFormComponent {
     public status$ = this.formService.status$;
 
     public data$ = this.id$.pipe(
-        switchMap((id) => this.locationQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.locationQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data),
         share()
     );
@@ -50,7 +52,7 @@ export class LocationFormComponent {
         private formService: FormService,
         private locationQuery: DataEntrySpaceDescriptionGQL,
         private deleteLocation: DataEntryDeleteLocationGQL
-    ) {}
+    ) { }
 
     public getBreadcrumbs(data: DataEntrySpaceDescriptionQuery): Breadcrumb[] {
         if (!data.spaceDescription) {
@@ -89,20 +91,18 @@ export class LocationFormComponent {
     private performDelete(locationId: string, sourceId: string): void {
         this.deletingInProgress = true;
         this.deleteLocation
-            .mutate(
-                {
+            .mutate({
+                variables: {
                     id: locationId,
                 },
-                {
-                    update: (cache) => this.updateCache(cache, locationId),
-                }
-            )
+                update: (cache) => this.updateCache(cache, locationId),
+            })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((result) => this.onMutationResult(result, sourceId));
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryDeleteLocationMutation>,
+        result: Apollo.MutateResult<DataEntryDeleteLocationMutation>,
         sourceId: string
     ): void {
         this.deletingInProgress = false;
@@ -123,7 +123,7 @@ export class LocationFormComponent {
         this.router.navigate([`/data-entry/sources/${sourceId}`]);
     }
 
-    private updateCache(cache: ApolloCache<unknown>, locationId: string): void {
+    private updateCache(cache: ApolloCache, locationId: string): void {
         const identified = cache.identify({
             __typename: "SpaceDescriptionType",
             id: locationId,

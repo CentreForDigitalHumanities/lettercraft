@@ -4,7 +4,7 @@ import { UserMenuComponent } from './user-menu.component';
 import { AuthService } from '@services/auth.service';
 import { SharedTestingModule } from '@shared/shared-testing.module';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { UserResponse } from 'src/app/user/models/user';
+import { UserResponse } from '@src/app/user/models/user';
 
 const fakeUserResponse: UserResponse = {
     id: 1,
@@ -18,7 +18,7 @@ const fakeUserResponse: UserResponse = {
     description: '',
     public_role: 'Ringbearer',
     picture: null,
-}
+};
 
 const fakeAdminResponse: UserResponse = {
     id: 1,
@@ -32,7 +32,7 @@ const fakeAdminResponse: UserResponse = {
     description: '',
     public_role: 'Wizard',
     picture: null,
-}
+};
 
 
 describe('UserMenuComponent', () => {
@@ -42,7 +42,7 @@ describe('UserMenuComponent', () => {
 
     const spinner = () => fixture.debugElement.query(By.css('.spinner-border'));
     const signInLink = () => fixture.debugElement.query(By.css('a[href="/login"]'));
-    const userDropdownTrigger = () => fixture.debugElement.query(By.css('#userDropdown'))
+    const userDropdownTrigger = () => fixture.debugElement.query(By.css('#userDropdown'));
 
     beforeEach(() => {
         TestBed.configureTestingModule({

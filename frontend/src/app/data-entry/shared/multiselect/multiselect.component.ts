@@ -5,6 +5,7 @@ import {
     signal,
     computed,
     ViewChild,
+    ChangeDetectionStrategy
 } from "@angular/core";
 import { NG_VALUE_ACCESSOR, ControlValueAccessor } from "@angular/forms";
 import { IconDefinition } from "@fortawesome/fontawesome-svg-core";
@@ -30,6 +31,7 @@ export interface MultiselectOption {
             multi: true,
         },
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MultiselectComponent implements ControlValueAccessor {

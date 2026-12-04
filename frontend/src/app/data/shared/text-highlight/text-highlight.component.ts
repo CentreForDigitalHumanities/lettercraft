@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { highlightSegments } from '../../utils/highlight';
 
 /**
@@ -8,6 +8,7 @@ import { highlightSegments } from '../../utils/highlight';
     selector: 'lc-text-highlight',
     imports: [],
     templateUrl: './text-highlight.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './text-highlight.component.scss',
 })
 export class TextHighlightComponent {

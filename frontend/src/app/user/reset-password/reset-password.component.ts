@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { ResetPassword } from "../models/user";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
@@ -9,7 +9,7 @@ import {
     setErrors,
     updateFormValidity,
 } from "../utils";
-import { combineLatest, map, merge, startWith } from "rxjs";
+import { combineLatest, map } from "rxjs";
 import { AuthService } from "@services/auth.service";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import _ from "underscore";
@@ -23,6 +23,7 @@ type ResetPasswordForm = {
     selector: "lc-reset-password",
     templateUrl: "./reset-password.component.html",
     styleUrls: ["./reset-password.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ResetPasswordComponent implements OnInit {

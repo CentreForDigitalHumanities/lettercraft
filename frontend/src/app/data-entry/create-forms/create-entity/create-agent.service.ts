@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable } from '@angular/core';
 import { CreateAgentMutation, DataEntryCreateAgentGQL, DataEntryCreateAgentMutation } from 'generated/graphql';
-import { MutationResult } from 'apollo-angular';
+import { Apollo } from 'apollo-angular';
 
 import { CreateEntityDescriptionAbstract } from './create-entity-abstract';
 
@@ -17,7 +17,7 @@ export class CreateAgentService extends CreateEntityDescriptionAbstract<DataEntr
     }
 
     protected resultData(
-        result: MutationResult<DataEntryCreateAgentMutation>
+        result: Apollo.MutateResult<DataEntryCreateAgentMutation>
     ): CreateAgentMutation | undefined {
         return result.data?.createAgent || undefined;
     }

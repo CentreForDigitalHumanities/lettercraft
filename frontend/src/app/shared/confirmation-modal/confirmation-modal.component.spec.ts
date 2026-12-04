@@ -30,13 +30,13 @@ describe("ConfirmationModalComponent", () => {
     });
 
     it("should close the modal with true when confirm is called", () => {
-        spyOn(activeModal, "close");
+        vi.spyOn(activeModal, "close").mockReturnValue(undefined);
         component.confirm();
         expect(activeModal.close).toHaveBeenCalled();
     });
 
     it("should close the modal when cancel is called", () => {
-        spyOn(activeModal, "dismiss");
+        vi.spyOn(activeModal, "dismiss").mockReturnValue(undefined);
         component.cancel();
         expect(activeModal.dismiss).toHaveBeenCalled();
     });

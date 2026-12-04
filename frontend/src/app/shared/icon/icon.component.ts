@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 /**
  * Wrapper for bootstrap icons
@@ -27,6 +27,7 @@ import { Component, Input } from '@angular/core';
 @Component({
     selector: 'lc-icon',
     templateUrl: './icon.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class IconComponent {
