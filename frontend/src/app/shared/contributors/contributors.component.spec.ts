@@ -31,8 +31,8 @@ describe("ContributorsComponent", () => {
         fixture.detectChanges();
         const compiled = fixture.nativeElement;
         const element: HTMLElement = compiled.querySelector(".contributors");
-        self.expect(element).toBeDefined();
-        self.expect(element.textContent.trim()).toBe("No contributors");
+        expect(element).toBeDefined();
+        expect(element.textContent.trim()).toBe("No contributors");
     });
 
     it("should render one contributor", () => {
@@ -43,8 +43,8 @@ describe("ContributorsComponent", () => {
         fixture.detectChanges();
         const compiled = fixture.nativeElement;
         const element: HTMLElement = compiled.querySelector(".contributors");
-        self.expect(element).toBeDefined();
-        self.expect(element.textContent).toBe("Contributor: Anakin Skywalker");
+        expect(element).toBeDefined();
+        expect(element.textContent).toBe("Contributor: Anakin Skywalker");
     });
 
     it("should render two contributors", () => {
@@ -56,8 +56,8 @@ describe("ContributorsComponent", () => {
         fixture.detectChanges();
         const compiled = fixture.nativeElement;
         const element: HTMLElement = compiled.querySelector(".contributors");
-        self.expect(element).toBeDefined();
-        self.expect(element.textContent).toBe("Contributors: Anakin Skywalker, Jabba the Hutt");
+        expect(element).toBeDefined();
+        expect(element.textContent).toBe("Contributors: Anakin Skywalker, Jabba the Hutt");
     });
 
     it("should render three contributors", () => {
@@ -70,7 +70,7 @@ describe("ContributorsComponent", () => {
         fixture.detectChanges();
         const compiled = fixture.nativeElement;
         const element: HTMLElement = compiled.querySelector(".contributors");
-        self.expect(element).toBeDefined();
-        self.expect(element.textContent).toBe("Contributors: Anakin Skywalker, Jabba the Hutt, Queen Amidala");
+        expect(element).toBeDefined();
+        expect(element.textContent).toBe("Contributors: Anakin Skywalker, Jabba the Hutt, Queen Amidala");
     });
 });
