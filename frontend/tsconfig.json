@@ -1,10 +1,6 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "types": [
-      "jasmine"
-    ],
-    "baseUrl": "./",
     "outDir": "./dist/out-tsc",
     "forceConsistentCasingInFileNames": true,
     "strict": true,
@@ -24,17 +20,23 @@
     "useDefineForClassFields": false,
     "skipLibCheck": true,
     "paths": {
+      "generated/*": [
+        "./generated/*"
+      ],
       "@env": [
-        "src/environments/environment"
+        "./src/environments/environment"
+      ],
+      "@src/*": [
+        "./src/*"
       ],
       "@services/*": [
-        "src/app/services/*"
+        "./src/app/services/*"
       ],
       "@shared/*": [
-        "src/app/shared/*"
+        "./src/app/shared/*"
       ],
       "@mock/*": [
-        "src/mock/*"
+        "./src/mock/*"
       ]
     }
   },
