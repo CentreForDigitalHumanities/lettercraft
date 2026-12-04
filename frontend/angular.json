@@ -49,7 +49,7 @@
             "browser": "src/main.ts",
             "stylePreprocessorOptions": {
                 "sass": {
-                    "silenceDeprecations": ["color-functions", "import", "global-builtin"]
+                    "silenceDeprecations": ["color-functions", "import", "global-builtin", "if-function"]
                 }
             }
           },
@@ -111,7 +111,7 @@
             "karmaConfig": "karma.conf.js",
             "stylePreprocessorOptions": {
                 "sass": {
-                    "silenceDeprecations": ["color-functions", "import", "global-builtin"]
+                    "silenceDeprecations": ["color-functions", "import", "global-builtin", "if-function"]
                 }
             }
           }
