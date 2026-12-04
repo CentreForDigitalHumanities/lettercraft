@@ -3,7 +3,6 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { ConfirmationModalComponent } from "./confirmation-modal.component";
 import { SharedTestingModule } from "@shared/shared-testing.module";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
-import { vi } from "vitest";
 
 describe("ConfirmationModalComponent", () => {
     let component: ConfirmationModalComponent;

@@ -1,8 +1,26 @@
-import { Component, signal, viewChild } from '@angular/core';
+import { Component, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { DeepHighlightDirective } from './deep-highlight.directive';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HighlightService } from '@services/highlight.service';
 import _ from 'underscore';
+
+// JSDom does not support Highlight, so we create a fake one here with the 
+// minimal interface needed for testing.
+class FakeHighlight {
+    private ranges = new Set<Range>();
+    add(range: Range): void { this.ranges.add(range); }
+    delete(range: Range): void { this.ranges.delete(range); }
+    entries(): IterableIterator<Range> { return this.ranges.values(); }
+    get size(): number { return this.ranges.size; }
+}
+
+const fakeHighlights = new Map<string, FakeHighlight>();
+
+// Again: JSDom has no clue what Highlight is, so we register it globally here.
+beforeAll(() => {
+    Object.assign(globalThis, { Highlight: FakeHighlight });
+    Object.assign(CSS, { highlights: fakeHighlights });
+});
 
 
 @Component({
@@ -13,6 +31,7 @@ import _ from 'underscore';
     </div>
     `,
     imports: [DeepHighlightDirective],
+    changeDetection: ChangeDetectionStrategy.Eager,
     providers: [HighlightService],
 })
 class HighlightTestComponent {
@@ -36,11 +55,10 @@ describe('DeepHighlightDirective', () => {
     it('updates highlight ranges', () => {
         component.query.set('test');
         fixture.detectChanges();
-        const highlight = (CSS.highlights as unknown as any).entries().next().value;
+        const highlight = fakeHighlights.get('search-highlight');
         expect(highlight).toBeTruthy();
-        const first = highlight.entries().next().value;
+        const [first, second] = [...(highlight?.entries() ?? [])];
         expect(first).toBeTruthy();
-        const second = highlight.entries().next().value;
         expect(second).toBeTruthy();
     });
 });

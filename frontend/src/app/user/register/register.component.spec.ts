@@ -5,7 +5,6 @@ import { SharedTestingModule } from "@shared/shared-testing.module";
 import { Router } from "@angular/router";
 import { ToastService } from "@services/toast.service";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { vi } from "vitest";
 
 describe("RegisterComponent", () => {
     let component: RegisterComponent;
