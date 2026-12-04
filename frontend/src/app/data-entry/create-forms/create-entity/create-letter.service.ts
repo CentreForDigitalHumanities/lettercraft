@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable } from '@angular/core';
 import { CreateLetterMutation, DataEntryCreateLetterGQL, DataEntryCreateLetterMutation } from 'generated/graphql';
-import { MutationResult } from 'apollo-angular';
+import { Apollo } from 'apollo-angular';
 import { CreateEntityDescriptionAbstract } from './create-entity-abstract';
 
 
@@ -17,7 +17,7 @@ export class CreateLetterService extends CreateEntityDescriptionAbstract<DataEnt
 
 
     protected resultData(
-        result: MutationResult<DataEntryCreateLetterMutation>
+        result: Apollo.MutateResult<DataEntryCreateLetterMutation>
     ): CreateLetterMutation | undefined {
         return result.data?.createLetter || undefined;
     }

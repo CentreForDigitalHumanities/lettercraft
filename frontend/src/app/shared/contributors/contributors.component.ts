@@ -1,10 +1,11 @@
-import { Component, Input } from "@angular/core";
+import { Component, Input, ChangeDetectionStrategy } from "@angular/core";
 import { UserType } from "generated/graphql";
 
 @Component({
     selector: "lc-contributors",
     templateUrl: "./contributors.component.html",
     styleUrls: ["./contributors.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ContributorsComponent {

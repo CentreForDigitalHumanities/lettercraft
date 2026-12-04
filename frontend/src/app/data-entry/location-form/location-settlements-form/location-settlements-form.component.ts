@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnDestroy, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import {
     DataEntryLocationSettlementsGQL,
     DataEntrySettlementsGQL,
@@ -21,7 +21,7 @@ import {
 import { FormControl, FormGroup } from "@angular/forms";
 import { formStatusSubject } from "../../shared/utils";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 import { MultiselectOption } from "../../shared/multiselect/multiselect.component";
 import { faCity } from "@fortawesome/free-solid-svg-icons";
 
@@ -43,20 +43,22 @@ type QueriedSettlement = NonNullable<
     selector: "lc-location-settlements-form",
     templateUrl: "./location-settlements-form.component.html",
     styleUrls: ["./location-settlements-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LocationSettlementsFormComponent implements OnInit, OnDestroy {
     private id$ = this.formService.id$;
 
     private location$ = this.id$.pipe(
-        switchMap((id) => this.locationQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.locationQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data.spaceDescription),
         share()
     );
 
     public settlementOptions$: Observable<MultiselectOption[]> =
         this.settlementsQuery.fetch().pipe(
-            map((result) => result.data.settlements),
+            map((result) => result.data?.settlements ?? []),
             map((settlements) =>
                 settlements.map((settlement) => ({
                     value: settlement.id,
@@ -82,9 +84,8 @@ export class LocationSettlementsFormComponent implements OnInit, OnDestroy {
         if (regions.length === 0) {
             return label;
         } else if (regions.length > 2) {
-            return (label += ` (part of ${regions[0].name} and ${
-                regions.length - 1
-            } more)`);
+            return (label += ` (part of ${regions[0].name} and ${regions.length - 1
+                } more)`);
         }
         return (label += ` (part of ${regions
             .map((region) => region.name)
@@ -98,7 +99,7 @@ export class LocationSettlementsFormComponent implements OnInit, OnDestroy {
         private locationQuery: DataEntryLocationSettlementsGQL,
         private settlementsQuery: DataEntrySettlementsGQL,
         private updateLocation: DataEntryUpdateLocationGQL
-    ) {}
+    ) { }
 
     ngOnInit(): void {
         this.formService.attachForm(this.formName, this.status$);
@@ -149,17 +150,19 @@ export class LocationSettlementsFormComponent implements OnInit, OnDestroy {
     private performMutation(
         form: LocationSettlementsSpaceDescription,
         id: string
-    ): Observable<MutationResult<DataEntryUpdateLocationMutation>> {
+    ): Observable<Apollo.MutateResult<DataEntryUpdateLocationMutation>> {
         return this.updateLocation.mutate({
-            spaceData: {
-                id,
-                settlements: form.settlements,
+            variables: {
+                spaceData: {
+                    id,
+                    settlements: form.settlements,
+                },
             },
         });
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryUpdateLocationMutation>
+        result: Apollo.MutateResult<DataEntryUpdateLocationMutation>
     ): void {
         const errors = result.data?.updateSpace?.errors;
         if (errors && errors.length > 0) {

@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FormService } from '../../shared/form.service';
 import {
     CreateEpisodeEntityLinkInput, DataEntryAgentEpisodesGQL,
@@ -8,24 +8,25 @@ import {
     DataEntryDeleteEpisodeEntityLinkMutationVariables,
     Entity,
 } from 'generated/graphql';
-import { BehaviorSubject, map, Observable, Observer, Subject, switchMap, tap, withLatestFrom } from 'rxjs';
+import { BehaviorSubject, filter, map, Observable, Observer, Subject, switchMap, tap, withLatestFrom } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { actionIcons } from '@shared/icons';
 import { FormStatus } from '../../shared/types';
-import { MutationResult } from 'apollo-angular';
 import { differenceBy } from '@shared/utils';
 import { ApolloCache } from '@apollo/client/core';
+import { Apollo } from 'apollo-angular';
 
 
 @Component({
     selector: 'lc-agent-episodes-form',
     templateUrl: './agent-episodes-form.component.html',
     styleUrls: ['./agent-episodes-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AgentEpisodesFormComponent implements OnDestroy {
     data$: Observable<DataEntryAgentEpisodesQuery>;
-    availableEpisodes$: Observable<{ name: string, id: string }[]>;
+    availableEpisodes$: Observable<{ name: string, id: string; }[]>;
 
     addEpisode$ = new Subject<string>();
     removeEpisode$ = new Subject<string>();
@@ -34,7 +35,7 @@ export class AgentEpisodesFormComponent implements OnDestroy {
     formName = 'episodes';
     entityType = Entity.Agent;
 
-    private mutationObserver: Partial<Observer<MutationResult>> = {
+    private mutationObserver: Partial<Observer<Apollo.MutateResult<unknown>>> = {
         next: this.onSuccess.bind(this),
         error: this.onError.bind(this),
     };
@@ -47,7 +48,8 @@ export class AgentEpisodesFormComponent implements OnDestroy {
     ) {
         this.formService.attachForm(this.formName, this.status$);
         this.data$ = this.formService.id$.pipe(
-            switchMap(id => this.query.watch({ id }).valueChanges),
+            switchMap(id => this.query.watch({ variables: { id } }).valueChanges),
+            filter(result => result.dataState === "complete"),
             map(result => result.data),
             takeUntilDestroyed(),
         );
@@ -83,7 +85,8 @@ export class AgentEpisodesFormComponent implements OnDestroy {
             episode: episodeID,
             entityType: Entity.Agent,
         };
-        this.addMutation.mutate({ input }, {
+        this.addMutation.mutate({
+            variables: { input },
             update: (cache) => this.updateCache(episodeID, agentID, cache),
         }).pipe(
             tap(() => this.status$.next('loading'))
@@ -96,11 +99,12 @@ export class AgentEpisodesFormComponent implements OnDestroy {
             episode: episodeID,
             entityType: Entity.Agent,
         };
-        this.removeMutation.mutate(data, {
+        this.removeMutation.mutate({
+            variables: data,
             update: (cache) => this.updateCache(episodeID, agentID, cache),
         }).pipe(
             tap(() => this.status$.next('loading'))
-        ).subscribe(this.mutationObserver)
+        ).subscribe(this.mutationObserver);
     }
 
     onSuccess() {
@@ -112,7 +116,7 @@ export class AgentEpisodesFormComponent implements OnDestroy {
         this.status$.next('error');
     }
 
-    private updateCache(episodeID: string, agentID: string, cache: ApolloCache<unknown>) {
+    private updateCache(episodeID: string, agentID: string, cache: ApolloCache) {
         cache.evict({ id: cache.identify({ __typename: "EpisodeType", id: episodeID }) });
         cache.evict({ id: cache.identify({ __typename: "AgentDescriptionType", id: agentID }) });
         cache.gc();
@@ -120,7 +124,7 @@ export class AgentEpisodesFormComponent implements OnDestroy {
 
     private availableEpisodes(
         data: DataEntryAgentEpisodesQuery
-    ): { name: string, id: string }[] {
+    ): { name: string, id: string; }[] {
         const allEpisodes = data.agentDescription?.source.episodes || [];
         const linkedEpisodes = data.agentDescription?.episodes.map(link => link.episode) || [];
         return differenceBy(allEpisodes, linkedEpisodes, 'id');

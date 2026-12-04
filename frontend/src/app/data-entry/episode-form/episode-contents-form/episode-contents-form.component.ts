@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnDestroy, OnInit } from "@angular/core";
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup } from "@angular/forms";
 import { ToastService } from "@services/toast.service";
@@ -21,22 +21,24 @@ import {
 } from "rxjs";
 import { FormService } from "../../shared/form.service";
 import { formStatusSubject } from "../../shared/utils";
-import { MutationResult } from "apollo-angular";
 import { MultiselectOption } from "../../shared/multiselect/multiselect.component";
 import { isEqual } from "underscore";
+import { Apollo } from "apollo-angular";
 
 @Component({
     selector: "lc-episode-contents-form",
     templateUrl: "./episode-contents-form.component.html",
     styleUrls: ["./episode-contents-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EpisodeContentsFormComponent implements OnInit, OnDestroy {
     private id$: Observable<string> = this.formService.id$;
 
     private episode$ = this.id$.pipe(
-        switchMap((id) => this.episodeQuery.watch({ id }).valueChanges),
-        map((result) => result.data.episode),
+        switchMap((id) => this.episodeQuery.watch({ variables: { id } }).valueChanges),
+        filter(result => result.dataState === "complete"),
+        map((result) => result.data?.episode ?? null),
         shareReplay(1)
     );
 
@@ -54,7 +56,7 @@ export class EpisodeContentsFormComponent implements OnInit, OnDestroy {
     public episodeCategories$: Observable<MultiselectOption[]> =
         this.episodeCategoriesQuery.fetch().pipe(
             map((result) => {
-                const categories = result.data.episodeCategories;
+                const categories = result.data?.episodeCategories ?? [];
                 return categories.map((category) => ({
                     value: category.id,
                     label: category.name,
@@ -67,19 +69,20 @@ export class EpisodeContentsFormComponent implements OnInit, OnDestroy {
     private status$ = formStatusSubject();
 
     constructor(
-        private destroyRef: DestroyRef,
         private formService: FormService,
         private toastService: ToastService,
         private episodeQuery: DataEntryEpisodeContentsGQL,
         private episodeCategoriesQuery: DataEntryEpisodeCategoriesGQL,
         private updateEpisode: DataEntryUpdateEpisodeGQL
-    ) {}
+    ) { }
 
     ngOnInit(): void {
         this.formService.attachForm(this.formName, this.status$);
 
         this.episode$
-            .pipe(takeUntilDestroyed(this.destroyRef))
+            .pipe(
+                takeUntilDestroyed()
+            )
             .subscribe((episode) => {
                 if (!episode) {
                     return;
@@ -96,7 +99,7 @@ export class EpisodeContentsFormComponent implements OnInit, OnDestroy {
         this.form.statusChanges
             .pipe(
                 filter((status) => status == "INVALID"),
-                takeUntilDestroyed(this.destroyRef)
+                takeUntilDestroyed()
             )
             .subscribe(() => this.status$.next("invalid"));
 
@@ -113,24 +116,22 @@ export class EpisodeContentsFormComponent implements OnInit, OnDestroy {
         );
 
         validFormSubmission$
-            .pipe(takeUntilDestroyed(this.destroyRef))
+            .pipe(takeUntilDestroyed())
             .subscribe(() => this.status$.next("loading"));
 
         validFormSubmission$
             .pipe(
                 withLatestFrom(this.id$),
                 switchMap(([episode, id]) =>
-                    this.updateEpisode.mutate(
-                        {
+                    this.updateEpisode.mutate({
+                        variables: {
                             episodeData: {
                                 id,
                                 ...episode,
-                            },
+                            }
                         },
-                        {
-                            refetchQueries: [this.episodeQuery.document],
-                        }
-                    )
+                        refetchQueries: [this.episodeQuery.document],
+                    })
                 )
             )
             .subscribe((result) => this.onMutationResult(result));
@@ -141,7 +142,7 @@ export class EpisodeContentsFormComponent implements OnInit, OnDestroy {
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryUpdateEpisodeMutation>
+        result: Apollo.MutateResult<DataEntryUpdateEpisodeMutation>
     ): void {
         const errors = result.data?.updateEpisode?.errors;
         if (errors && errors.length > 0) {

@@ -1,9 +1,9 @@
-import { Component, DestroyRef, OnDestroy, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { ApolloCache } from "@apollo/client/core";
 import { ToastService } from "@services/toast.service";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 import {
     DataEntryLocationIdentificationGQL,
     DataEntryUpdateLocationGQL,
@@ -37,13 +37,15 @@ type LocationIdentificationForm = {
     selector: "lc-location-identification-form",
     templateUrl: "./location-identification-form.component.html",
     styleUrls: ["./location-identification-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LocationIdentificationFormComponent implements OnInit, OnDestroy {
     public id$ = this.formService.id$;
 
     public location$ = this.id$.pipe(
-        switchMap((id) => this.locationQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.locationQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data.spaceDescription),
         shareReplay(1)
     );
@@ -72,7 +74,7 @@ export class LocationIdentificationFormComponent implements OnInit, OnDestroy {
         private toastService: ToastService,
         private locationQuery: DataEntryLocationIdentificationGQL,
         private updateLocation: DataEntryUpdateLocationGQL
-    ) {}
+    ) { }
 
     ngOnInit(): void {
         this.formService.attachForm(this.formName, this.status$);
@@ -127,22 +129,20 @@ export class LocationIdentificationFormComponent implements OnInit, OnDestroy {
     private performMutation(
         location: LocationIdentification,
         id: string
-    ): Observable<MutationResult<DataEntryUpdateLocationMutation>> {
-        return this.updateLocation.mutate(
-            {
+    ): Observable<Apollo.MutateResult<DataEntryUpdateLocationMutation>> {
+        return this.updateLocation.mutate({
+            variables: {
                 spaceData: {
                     ...location,
                     id,
                 },
             },
-            {
-                update: (cache) => this.updateCache(cache, id),
-            }
-        );
+            update: (cache) => this.updateCache(cache, id),
+        });
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryUpdateLocationMutation>
+        result: Apollo.MutateResult<DataEntryUpdateLocationMutation>
     ): void {
         const errors = result.data?.updateSpace?.errors;
         if (errors && errors.length > 0) {
@@ -156,7 +156,7 @@ export class LocationIdentificationFormComponent implements OnInit, OnDestroy {
         this.status$.next("saved");
     }
 
-    private updateCache(cache: ApolloCache<unknown>, id: string): void {
+    private updateCache(cache: ApolloCache, id: string): void {
         cache.evict({
             id: `SpaceDescriptionType:${id}`,
         });

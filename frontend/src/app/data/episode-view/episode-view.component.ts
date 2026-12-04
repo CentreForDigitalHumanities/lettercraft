@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Breadcrumb } from '@shared/breadcrumb/breadcrumb.component';
 import { actionIcons, dataIcons } from '@shared/icons';
@@ -17,6 +17,7 @@ type EpisodeObject = QueriedEpisode["letters"][number] | QueriedEpisode["gifts"]
     selector: 'lc-episode-view',
     templateUrl: './episode-view.component.html',
     styleUrls: ['./episode-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EpisodeViewComponent {
@@ -24,7 +25,7 @@ export class EpisodeViewComponent {
         map((params) => params['id'])
     );
     data$ = this.id$.pipe(
-        switchMap((id) => this.query.watch({ id }).valueChanges),
+        switchMap((id) => this.query.watch({ variables: { id } }).valueChanges),
         map((result) => result.data)
     );
 
@@ -42,7 +43,7 @@ export class EpisodeViewComponent {
     constructor(
         private route: ActivatedRoute,
         private query: ViewEpisodeGQL
-    ) {}
+    ) { }
 
     makeBreadcrumbs(data: ViewEpisodeQuery): Breadcrumb[] {
         if (!data.episode) {

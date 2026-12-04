@@ -1,4 +1,4 @@
-import { Component, DestroyRef, TemplateRef } from "@angular/core";
+import { Component, DestroyRef, TemplateRef, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
 import { NgbModal, NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
@@ -11,8 +11,8 @@ import {
     DataEntryUpdateEpisodeOrderMutation,
     EpisodeType,
 } from "generated/graphql";
-import { map, shareReplay, switchMap } from "rxjs";
-import { MutationResult } from "apollo-angular";
+import { filter, map, shareReplay, switchMap } from "rxjs";
+import { Apollo } from "apollo-angular";
 import { moveItemInArray } from "@shared/utils";
 import { OrderChange } from "@shared/order-button-group/order-button-group.component";
 import { Breadcrumb } from "@shared/breadcrumb/breadcrumb.component";
@@ -25,6 +25,7 @@ type QueriedEpisode = NonNullable<
     selector: "lc-source",
     templateUrl: "./source.component.html",
     styleUrls: ["./source.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SourceComponent {
@@ -33,7 +34,8 @@ export class SourceComponent {
     );
 
     public data$ = this.id$.pipe(
-        switchMap((id) => this.sourceDetailQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.sourceDetailQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data),
         shareReplay(1)
     );
@@ -52,7 +54,7 @@ export class SourceComponent {
         private toastService: ToastService,
         private sourceDetailQuery: DataEntrySourceDetailGQL,
         private updateEpisodeOrder: DataEntryUpdateEpisodeOrderGQL
-    ) {}
+    ) { }
 
     public getBreadcrumbs(data: DataEntrySourceDetailQuery): Breadcrumb[] {
         if (data.source) {
@@ -132,14 +134,12 @@ export class SourceComponent {
         const newOrder = moveItemInArray(episodeIds, currentIndex, newIndex);
 
         this.updateEpisodeOrder
-            .mutate(
-                {
+            .mutate({
+                variables: {
                     episodeIds: newOrder,
                 },
-                {
-                    update: (cache) => cache.evict({ fieldName: "source" }),
-                }
-            )
+                update: (cache) => cache.evict({ fieldName: "source" }),
+            })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((result) => {
                 this.onOrderMutationResult(result);
@@ -147,17 +147,16 @@ export class SourceComponent {
     }
 
     private onOrderMutationResult(
-        result: MutationResult<DataEntryUpdateEpisodeOrderMutation>
+        result: Apollo.MutateResult<DataEntryUpdateEpisodeOrderMutation>
     ): void {
-        const graphQLErrors = result.errors;
+        const graphQLError = result.error;
         const mutationErrors = result.data?.updateEpisodeOrder?.errors;
 
-        if (graphQLErrors?.length) {
-            const messages = graphQLErrors.map((error) => error.message);
+        if (graphQLError) {
             this.toastService.show({
                 type: "danger",
                 header: "Failed to save episode order",
-                body: messages.join("\n\n"),
+                body: graphQLError.message,
             });
         } else if (mutationErrors?.length) {
             const messages = mutationErrors.map(

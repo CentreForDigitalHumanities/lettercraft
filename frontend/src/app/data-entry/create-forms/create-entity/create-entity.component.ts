@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, DestroyRef, Input, TemplateRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, Input, TemplateRef, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { ToastService } from '@services/toast.service';
@@ -20,6 +20,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
     selector: 'lc-create-entity',
     templateUrl: './create-entity.component.html',
     styleUrls: ['./create-entity.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CreateEntityComponent implements AfterViewInit {
@@ -56,7 +57,7 @@ export class CreateEntityComponent implements AfterViewInit {
             [Entity.Gift]: 'gift',
             [Entity.Letter]: 'letter',
             [Entity.Space]: 'location',
-        }
+        };
         return names[this.entityType];
     }
 
@@ -104,7 +105,7 @@ export class CreateEntityComponent implements AfterViewInit {
             type: 'success',
             header: `Created ${entityTypeName}`,
             body: `Created ${entityTypeName} "${entityName}"`
-        })
+        });
     }
 
     private onMutationError(messages: string[], entityName: string, entityTypeName: string) {
@@ -114,6 +115,6 @@ export class CreateEntityComponent implements AfterViewInit {
             type: 'danger',
             header: `Creating ${entityTypeName} failed`,
             body,
-        })
+        });
     }
 }

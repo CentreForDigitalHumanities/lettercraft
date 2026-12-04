@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnDestroy, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup } from "@angular/forms";
 import { ToastService } from "@services/toast.service";
@@ -18,20 +18,21 @@ import {
 } from "rxjs";
 import { FormService } from "../../shared/form.service";
 import { formStatusSubject } from "../../shared/utils";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 
 @Component({
     selector: "lc-episode-source-text-form",
     templateUrl: "./episode-source-text-form.component.html",
     styleUrls: ["./episode-source-text-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EpisodeSourceTextFormComponent implements OnInit, OnDestroy {
     private id$ = this.formService.id$;
 
     public episode$ = this.id$.pipe(
-        switchMap((id) => this.episodeQuery.watch({ id }).valueChanges),
-        map((result) => result.data.episode),
+        switchMap((id) => this.episodeQuery.watch({ variables: { id } }).valueChanges),
+        map((result) => result.data?.episode),
         shareReplay(1)
     );
 
@@ -93,23 +94,26 @@ export class EpisodeSourceTextFormComponent implements OnInit, OnDestroy {
                 withLatestFrom(this.id$),
                 switchMap(([episode, id]) =>
                     this.updateEpisode.mutate({
-                        episodeData: {
-                            id,
-                            ...episode,
-                        },
+                        variables: {
+                            episodeData: {
+                                id,
+                                ...episode,
+                            },
+
+                        }
                     })
                 ),
                 takeUntilDestroyed(this.destroyRef)
             )
             .subscribe((result) => this.onMutationResult(result));
-    }
+    };
 
     ngOnDestroy(): void {
         this.formService.detachForm(this.formName);
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryUpdateEpisodeMutation>
+        result: Apollo.MutateResult<DataEntryUpdateEpisodeMutation>
     ): void {
         const errors = result.data?.updateEpisode?.errors;
         if (errors && errors.length > 0) {

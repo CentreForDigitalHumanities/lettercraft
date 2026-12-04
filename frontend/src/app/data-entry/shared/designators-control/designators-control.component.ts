@@ -1,4 +1,4 @@
-import { Component, forwardRef, Input, OnDestroy } from '@angular/core';
+import { Component, forwardRef, Input, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { ControlValueAccessor, FormControl, FormGroup, NG_VALUE_ACCESSOR, Validators } from '@angular/forms';
 import { actionIcons } from '@shared/icons';
 import { BehaviorSubject, Subject, Subscription } from 'rxjs';
@@ -15,6 +15,7 @@ import _ from 'underscore';
             multi: true,
         }
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DesignatorsControlComponent implements ControlValueAccessor, OnDestroy {
@@ -76,7 +77,7 @@ export class DesignatorsControlComponent implements ControlValueAccessor, OnDest
     }
 
     removeDesignator(index: number) {
-        const spliced = _.clone(this.designators$.value)
+        const spliced = _.clone(this.designators$.value);
         spliced.splice(index, 1);
         this.designators$.next(spliced);
     }

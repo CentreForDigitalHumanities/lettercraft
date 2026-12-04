@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Breadcrumb } from '@shared/breadcrumb/breadcrumb.component';
 import { actionIcons, dataIcons } from '@shared/icons';
@@ -11,6 +11,7 @@ import { transformEpisode, transformSource } from '../browse/search-item/browse-
     selector: 'lc-gift-view',
     templateUrl: './gift-view.component.html',
     styleUrls: ['./gift-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GiftViewComponent {
@@ -18,7 +19,7 @@ export class GiftViewComponent {
         map(params => params['id']),
     );
     data$ = this.id$.pipe(
-        switchMap(id => this.query.watch({ id }).valueChanges),
+        switchMap(id => this.query.watch({ variables: { id } }).valueChanges),
         map(result => result.data),
     );
 

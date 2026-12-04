@@ -1,4 +1,4 @@
-import { Component, DestroyRef } from "@angular/core";
+import { Component, DestroyRef, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
 import { ApolloCache } from "@apollo/client/core";
@@ -10,7 +10,7 @@ import {
     DataEntryLetterFormGQL,
     DataEntryLetterFormQuery,
 } from "generated/graphql";
-import { map, share, switchMap } from "rxjs";
+import { filter, map, share, switchMap } from "rxjs";
 import { FormService } from "../shared/form.service";
 import { Breadcrumb } from "@shared/breadcrumb/breadcrumb.component";
 
@@ -21,6 +21,7 @@ type QueriedLetter = NonNullable<DataEntryLetterFormQuery["letterDescription"]>;
     templateUrl: "./letter-form.component.html",
     styleUrls: ["./letter-form.component.scss"],
     providers: [FormService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LetterFormComponent {
@@ -29,7 +30,8 @@ export class LetterFormComponent {
     public status$ = this.formService.status$;
 
     public data$ = this.id$.pipe(
-        switchMap((id) => this.letterQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.letterQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data),
         share()
     );
@@ -46,7 +48,7 @@ export class LetterFormComponent {
         private modalService: ModalService,
         private letterQuery: DataEntryLetterFormGQL,
         private deleteLetter: DataEntryDeleteLetterGQL
-    ) {}
+    ) { }
 
     public getBreadcrumbs(data: DataEntryLetterFormQuery): Breadcrumb[] {
         if (!data.letterDescription) {
@@ -87,14 +89,12 @@ export class LetterFormComponent {
     private performDelete(letterId: string, sourceId: string): void {
         this.deletingInProgress = true;
         this.deleteLetter
-            .mutate(
-                {
+            .mutate({
+                variables: {
                     id: letterId,
                 },
-                {
-                    update: (cache) => this.updateCache(cache, letterId),
-                }
-            )
+                update: (cache) => this.updateCache(cache, letterId),
+            })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((result) => {
                 this.deletingInProgress = false;
@@ -116,7 +116,7 @@ export class LetterFormComponent {
             });
     }
 
-    private updateCache(cache: ApolloCache<unknown>, letterId: string): void {
+    private updateCache(cache: ApolloCache, letterId: string): void {
         const identified = cache.identify({
             __typename: "LetterDescriptionType",
             id: letterId,

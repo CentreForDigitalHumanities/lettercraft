@@ -1,4 +1,4 @@
-import { Component, input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, input, OnChanges, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { dataIcons } from '@shared/icons';
 import { ViewCaseStudyQuery } from 'generated/graphql';
@@ -9,6 +9,7 @@ type CaseStudy = NonNullable<ViewCaseStudyQuery['caseStudy']>;
     selector: 'lc-case-study-view',
     templateUrl: './case-study-view.component.html',
     styleUrls: ['./case-study-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CaseStudyViewComponent implements OnChanges {
@@ -18,7 +19,7 @@ export class CaseStudyViewComponent implements OnChanges {
 
     constructor(
         private sanitizer: DomSanitizer,
-    ) {}
+    ) { }
 
     ngOnChanges(changes: SimpleChanges) {
         if (changes['data'] && changes['data'].previousValue &&

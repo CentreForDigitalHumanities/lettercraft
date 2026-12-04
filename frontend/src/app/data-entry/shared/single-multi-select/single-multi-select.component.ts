@@ -5,6 +5,7 @@ import {
     forwardRef,
     Input,
     OnInit,
+    ChangeDetectionStrategy
 } from "@angular/core";
 import {
     ControlValueAccessor,
@@ -26,11 +27,11 @@ import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
             multi: true,
         },
     ],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SingleMultiSelectComponent
-    implements ControlValueAccessor, OnInit
-{
+    implements ControlValueAccessor, OnInit {
     @Input() multiple = false;
     @Input({ required: true }) options: MultiselectOption[] = [];
     @Input() placeholder = "Select...";
@@ -47,7 +48,7 @@ export class SingleMultiSelectComponent
         return this.options.filter((item) => selectedIds?.includes(item.value));
     });
 
-    constructor(private destroyRef: DestroyRef) {}
+    constructor(private destroyRef: DestroyRef) { }
 
     ngOnInit(): void {
         this.control.valueChanges

@@ -1,8 +1,8 @@
-import { Component, DestroyRef, OnDestroy, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { ToastService } from "@services/toast.service";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 import {
     DataEntryEpisodeIdentificationGQL,
     DataEntryUpdateEpisodeGQL,
@@ -38,13 +38,15 @@ type EpisodeIdentificationForm = {
     selector: "lc-episode-identification-form",
     templateUrl: "./episode-identification-form.component.html",
     styleUrls: ["./episode-identification-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EpisodeIdentificationFormComponent implements OnInit, OnDestroy {
     private id$ = this.formService.id$;
 
     public episode$ = this.id$.pipe(
-        switchMap((id) => this.episodeQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.episodeQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data.episode),
         shareReplay(1)
     );
@@ -68,7 +70,7 @@ export class EpisodeIdentificationFormComponent implements OnInit, OnDestroy {
         private toastService: ToastService,
         private episodeQuery: DataEntryEpisodeIdentificationGQL,
         private updateEpisode: DataEntryUpdateEpisodeGQL
-    ) {}
+    ) { }
 
     ngOnInit(): void {
         this.formService.attachForm(this.formName, this.status$);
@@ -123,22 +125,22 @@ export class EpisodeIdentificationFormComponent implements OnInit, OnDestroy {
     private performMutation(
         episodeIdentification: EpisodeIdentification,
         id: string
-    ): Observable<MutationResult<DataEntryUpdateEpisodeMutation>> {
+    ): Observable<Apollo.MutateResult<DataEntryUpdateEpisodeMutation>> {
         return this.updateEpisode.mutate(
             {
-                episodeData: {
-                    ...episodeIdentification,
-                    id,
+                variables: {
+                    episodeData: {
+                        ...episodeIdentification,
+                        id,
+                    },
                 },
-            },
-            {
                 update: (cache) => this.updateCache(cache, id),
-            }
+            },
         );
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryUpdateEpisodeMutation>
+        result: Apollo.MutateResult<DataEntryUpdateEpisodeMutation>
     ): void {
         const errors = result.data?.updateEpisode?.errors;
         if (errors && errors.length > 0) {
@@ -152,7 +154,7 @@ export class EpisodeIdentificationFormComponent implements OnInit, OnDestroy {
         this.status$.next("saved");
     }
 
-    private updateCache(cache: ApolloCache<unknown>, id: string): void {
+    private updateCache(cache: ApolloCache, id: string): void {
         const identified = cache.identify({
             __typename: "EpisodeType",
             id,
@@ -162,7 +164,7 @@ export class EpisodeIdentificationFormComponent implements OnInit, OnDestroy {
     }
 
     private handleResult(
-        result: MutationResult<DataEntryUpdateEpisodeMutation>
+        result: Apollo.MutateResult<DataEntryUpdateEpisodeMutation>
     ): void {
         const errors = result.data?.updateEpisode?.errors;
         if (errors && errors.length > 0) {

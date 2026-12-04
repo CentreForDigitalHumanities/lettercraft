@@ -1,4 +1,4 @@
-import { Component, DestroyRef } from "@angular/core";
+import { Component, DestroyRef, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
 import { ApolloCache } from "@apollo/client/core";
@@ -10,7 +10,7 @@ import {
     DataEntryGiftFormGQL,
     DataEntryGiftFormQuery,
 } from "generated/graphql";
-import { map, share, switchMap } from "rxjs";
+import { filter, map, share, switchMap } from "rxjs";
 import { FormService } from "../shared/form.service";
 import { Breadcrumb } from "@shared/breadcrumb/breadcrumb.component";
 
@@ -21,6 +21,7 @@ type QueriedGift = NonNullable<DataEntryGiftFormQuery["giftDescription"]>;
     templateUrl: "./gift-form.component.html",
     styleUrls: ["./gift-form.component.scss"],
     providers: [FormService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GiftFormComponent {
@@ -29,7 +30,8 @@ export class GiftFormComponent {
     public status$ = this.formService.status$;
 
     public data$ = this.id$.pipe(
-        switchMap((id) => this.giftQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.giftQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data),
         share()
     );
@@ -51,26 +53,26 @@ export class GiftFormComponent {
 
     public getBreadcrumbs(data: DataEntryGiftFormQuery): Breadcrumb[] {
         if (!data.giftDescription) {
-                return [];
-            }
-            return [
-                {
-                    label: "Lettercraft",
-                    link: "/",
-                },
-                {
-                    label: "Data entry",
-                    link: "/data-entry",
-                },
-                {
-                    label: data.giftDescription.source.name,
-                    link: `/data-entry/sources/${data.giftDescription.source.id}`,
-                },
-                {
-                    label: data.giftDescription.name,
-                    link: `/data-entry/gifts/${data.giftDescription.id}`,
-                },
-            ];
+            return [];
+        }
+        return [
+            {
+                label: "Lettercraft",
+                link: "/",
+            },
+            {
+                label: "Data entry",
+                link: "/data-entry",
+            },
+            {
+                label: data.giftDescription.source.name,
+                link: `/data-entry/sources/${data.giftDescription.source.id}`,
+            },
+            {
+                label: data.giftDescription.name,
+                link: `/data-entry/gifts/${data.giftDescription.id}`,
+            },
+        ];
     }
 
     public onClickDelete(gift: QueriedGift): void {
@@ -88,14 +90,12 @@ export class GiftFormComponent {
     private performDelete(giftId: string, sourceId: string): void {
         this.deletingInProgress = true;
         this.deleteGift
-            .mutate(
-                {
+            .mutate({
+                variables: {
                     id: giftId,
                 },
-                {
-                    update: (cache) => this.updateCache(cache, giftId),
-                }
-            )
+                update: (cache) => this.updateCache(cache, giftId),
+            })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((result) => {
                 this.deletingInProgress = false;
@@ -117,7 +117,7 @@ export class GiftFormComponent {
             });
     }
 
-    private updateCache(cache: ApolloCache<unknown>, giftId: string): void {
+    private updateCache(cache: ApolloCache, giftId: string): void {
         const identified = cache.identify({
             __typename: "GiftDescriptionType",
             id: giftId,

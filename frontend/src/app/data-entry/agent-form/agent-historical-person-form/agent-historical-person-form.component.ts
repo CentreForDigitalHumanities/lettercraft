@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnDestroy, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { FormService } from "../../shared/form.service";
 import {
     DataEntryAgentHistoricalPersonGQL,
@@ -19,7 +19,7 @@ import { FormControl, FormGroup } from "@angular/forms";
 import { formStatusSubject } from "../../shared/utils";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MultiselectOption } from "../../shared/multiselect/multiselect.component";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 import { ToastService } from "@services/toast.service";
 
 interface HistoricalPerson {
@@ -34,25 +34,27 @@ type HistoricalPersonForm = {
     selector: "lc-agent-historical-person-form",
     templateUrl: "./agent-historical-person-form.component.html",
     styleUrls: ["./agent-historical-person-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AgentHistoricalPersonFormComponent implements OnInit, OnDestroy {
     private id$ = this.formService.id$;
 
     private agent$ = this.id$.pipe(
-        switchMap((id) => this.agentQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.agentQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data.agentDescription),
         share()
     );
 
     public historicalPersonOptions$: Observable<MultiselectOption[]> =
         this.historicalPersonsQuery.fetch().pipe(
-            map((result) => result.data.historicalPersons),
+            map((result) => result.data?.historicalPersons),
             map((persons) =>
-                persons.map(({ id, name }) => ({
+                persons?.map(({ id, name }) => ({
                     value: id,
                     label: name,
-                }))
+                })) ?? []
             )
         );
 
@@ -72,7 +74,7 @@ export class AgentHistoricalPersonFormComponent implements OnInit, OnDestroy {
         private agentQuery: DataEntryAgentHistoricalPersonGQL,
         private historicalPersonsQuery: DataEntryHistoricalPersonsGQL,
         private updateAgent: DataEntryUpdateAgentGQL
-    ) {}
+    ) { }
 
     ngOnInit(): void {
         this.formService.attachForm(this.formName, this.status$);
@@ -128,20 +130,21 @@ export class AgentHistoricalPersonFormComponent implements OnInit, OnDestroy {
     private performMutation(
         form: HistoricalPerson,
         id: string
-    ): Observable<MutationResult<DataEntryUpdateAgentMutation>> {
+    ): Observable<Apollo.MutateResult<DataEntryUpdateAgentMutation>> {
         return this.updateAgent.mutate({
-            input: {
-                id,
-                describes: form.describes,
+            variables: {
+                input: {
+                    id,
+                    describes: form.describes,
+                },
             },
-        }, {
             // Refetch the form with the isGroup control to update validation.
             refetchQueries: ["DataEntryAgentIdentification"],
         });
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryUpdateAgentMutation>
+        result: Apollo.MutateResult<DataEntryUpdateAgentMutation>
     ): void {
         const errors = result.data?.updateAgent?.errors;
         if (errors && errors.length > 0) {
