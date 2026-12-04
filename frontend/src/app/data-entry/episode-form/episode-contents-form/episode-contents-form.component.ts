@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, DestroyRef } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup } from "@angular/forms";
 import { ToastService } from "@services/toast.service";
@@ -69,6 +69,7 @@ export class EpisodeContentsFormComponent implements OnInit, OnDestroy {
     private status$ = formStatusSubject();
 
     constructor(
+        private destroyRef: DestroyRef,
         private formService: FormService,
         private toastService: ToastService,
         private episodeQuery: DataEntryEpisodeContentsGQL,
@@ -81,7 +82,7 @@ export class EpisodeContentsFormComponent implements OnInit, OnDestroy {
 
         this.episode$
             .pipe(
-                takeUntilDestroyed()
+                takeUntilDestroyed(this.destroyRef)
             )
             .subscribe((episode) => {
                 if (!episode) {
@@ -99,7 +100,7 @@ export class EpisodeContentsFormComponent implements OnInit, OnDestroy {
         this.form.statusChanges
             .pipe(
                 filter((status) => status == "INVALID"),
-                takeUntilDestroyed()
+                takeUntilDestroyed(this.destroyRef)
             )
             .subscribe(() => this.status$.next("invalid"));
 
@@ -116,7 +117,7 @@ export class EpisodeContentsFormComponent implements OnInit, OnDestroy {
         );
 
         validFormSubmission$
-            .pipe(takeUntilDestroyed())
+            .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => this.status$.next("loading"));
 
         validFormSubmission$

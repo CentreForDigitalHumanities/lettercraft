@@ -9,7 +9,7 @@ import {
     ViewAgentGQL,
     ViewAgentQuery,
 } from 'generated/graphql';
-import { Observable, map, switchMap } from 'rxjs';
+import { Observable, filter, map, switchMap } from 'rxjs';
 import { entityDescriptionBreadcrumbs } from '../utils/breadcrumbs';
 import { transformEpisode, transformSource } from '../browse/search-item/browse-list-item';
 
@@ -26,6 +26,7 @@ export class AgentViewComponent {
     );
     data$ = this.id$.pipe(
         switchMap((id) => this.query.watch({ variables: { id } }).valueChanges),
+        filter(result => result.dataState === 'complete'),
         map((result) => result.data)
     );
 

@@ -4,7 +4,7 @@ import { Breadcrumb } from '@shared/breadcrumb/breadcrumb.component';
 import { actionIcons, dataIcons } from '@shared/icons';
 import { locationIcon } from '@shared/icons-utils';
 import { ViewLocationGQL, ViewLocationQuery } from 'generated/graphql';
-import { map, Observable, switchMap } from 'rxjs';
+import { filter, map, Observable, switchMap } from 'rxjs';
 import { entityDescriptionBreadcrumbs } from '../utils/breadcrumbs';
 import { transformEpisode, transformSource } from '../browse/search-item/browse-list-item';
 
@@ -21,6 +21,7 @@ export class LocationViewComponent {
     );
     data$ = this.id$.pipe(
         switchMap(id => this.query.watch({ variables: { id } }).valueChanges),
+        filter(result => result.dataState === 'complete'),
         map(result => result.data),
     );
 
