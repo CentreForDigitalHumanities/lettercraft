@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { Breadcrumb } from '@shared/breadcrumb/breadcrumb.component';
 import { ViewContributorsGQL } from 'generated/graphql';
 import { map } from 'rxjs';
@@ -7,6 +7,7 @@ import { map } from 'rxjs';
   selector: 'lc-contributors-list',
   templateUrl: './contributors-list.component.html',
   styleUrls: ['./contributors-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ContributorsListComponent {
@@ -16,7 +17,7 @@ export class ContributorsListComponent {
     ];
 
     data$ = this.query.fetch().pipe(
-        map(result => result.data.contributorRoles),
+        map(result => result.data?.contributorRoles),
     );
 
     constructor(

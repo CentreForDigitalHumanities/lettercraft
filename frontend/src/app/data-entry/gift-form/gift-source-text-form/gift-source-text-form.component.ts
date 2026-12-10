@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnDestroy, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormGroup, FormControl } from "@angular/forms";
 import { ToastService } from "@services/toast.service";
@@ -19,19 +19,21 @@ import {
 } from "rxjs";
 import { FormService } from "../../shared/form.service";
 import { FormStatus } from "../../shared/types";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 
 @Component({
     selector: "lc-gift-source-text-form",
     templateUrl: "./gift-source-text-form.component.html",
     styleUrls: ["./gift-source-text-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GiftSourceTextFormComponent implements OnInit, OnDestroy {
     private id$ = this.formService.id$;
 
     public gift$ = this.id$.pipe(
-        switchMap((id) => this.giftQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.giftQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data.giftDescription),
         shareReplay(1)
     );
@@ -101,9 +103,11 @@ export class GiftSourceTextFormComponent implements OnInit, OnDestroy {
                 withLatestFrom(this.id$),
                 switchMap(([gift, id]) =>
                     this.giftMutation.mutate({
-                        giftData: {
-                            ...gift,
-                            id,
+                        variables: {
+                            giftData: {
+                                ...gift,
+                                id,
+                            },
                         },
                     })
                 ),
@@ -117,7 +121,7 @@ export class GiftSourceTextFormComponent implements OnInit, OnDestroy {
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryUpdateGiftMutation>
+        result: Apollo.MutateResult<DataEntryUpdateGiftMutation>
     ): void {
         const errors = result.data?.updateGift?.errors;
         if (errors && errors.length > 0) {

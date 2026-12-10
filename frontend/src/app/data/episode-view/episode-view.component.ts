@@ -1,10 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Breadcrumb } from '@shared/breadcrumb/breadcrumb.component';
 import { actionIcons, dataIcons } from '@shared/icons';
 import { agentIcon, locationIcon } from '@shared/icons-utils';
 import { ViewEpisodeGQL, ViewEpisodeQuery } from 'generated/graphql';
-import { map, Observable, switchMap } from 'rxjs';
+import { filter, map, Observable, switchMap } from 'rxjs';
 import { entityDescriptionBreadcrumbs } from '../utils/breadcrumbs';
 import { transformAgent, transformGift, transformLetter, transformLocation, transformSource } from '../browse/search-item/browse-list-item';
 import _ from 'underscore';
@@ -17,6 +17,7 @@ type EpisodeObject = QueriedEpisode["letters"][number] | QueriedEpisode["gifts"]
     selector: 'lc-episode-view',
     templateUrl: './episode-view.component.html',
     styleUrls: ['./episode-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EpisodeViewComponent {
@@ -24,7 +25,8 @@ export class EpisodeViewComponent {
         map((params) => params['id'])
     );
     data$ = this.id$.pipe(
-        switchMap((id) => this.query.watch({ id }).valueChanges),
+        switchMap((id) => this.query.watch({ variables: { id } }).valueChanges),
+        filter(result => result.dataState === 'complete'),
         map((result) => result.data)
     );
 
@@ -42,7 +44,7 @@ export class EpisodeViewComponent {
     constructor(
         private route: ActivatedRoute,
         private query: ViewEpisodeGQL
-    ) {}
+    ) { }
 
     makeBreadcrumbs(data: ViewEpisodeQuery): Breadcrumb[] {
         if (!data.episode) {

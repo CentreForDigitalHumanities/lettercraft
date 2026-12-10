@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { actionIcons, dataIcons } from '@shared/icons';
 import { agentIcon, locationIcon } from '@shared/icons-utils';
@@ -12,6 +12,7 @@ import { TabData } from '../browse-tabs/browse-tabs.component';
     selector: 'lc-source-view',
     templateUrl: './source-view.component.html',
     styleUrls: ['./source-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SourceViewComponent {
@@ -19,7 +20,8 @@ export class SourceViewComponent {
         map(params => params['id']),
     );
     data$ = this.id$.pipe(
-        switchMap((id) => this.query.watch({ id }).valueChanges),
+        switchMap((id) => this.query.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === 'complete'),
         map((result) => result.data)
     );
 

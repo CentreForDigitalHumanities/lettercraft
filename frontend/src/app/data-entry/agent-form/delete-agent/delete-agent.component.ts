@@ -1,4 +1,4 @@
-import { Component, Input, OnDestroy } from '@angular/core';
+import { Component, Input, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastService } from '@services/toast.service';
 import { actionIcons } from '@shared/icons';
@@ -12,6 +12,7 @@ import { ModalService } from '@services/modal.service';
     selector: 'lc-delete-agent',
     templateUrl: './delete-agent.component.html',
     styleUrls: ['./delete-agent.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class DeleteAgentComponent implements OnDestroy {
@@ -47,7 +48,10 @@ export class DeleteAgentComponent implements OnDestroy {
 
     deleteAgent(id: string) {
         this.status$.next('loading');
-        this.deleteMutation.mutate({ id }, {
+        this.deleteMutation.mutate({
+            variables: {
+                id
+            },
             update: (cache) => cache.evict({ fieldName: "source" }),
         }).subscribe({
             next: (result) => {
@@ -69,7 +73,7 @@ export class DeleteAgentComponent implements OnDestroy {
             type: 'success',
             header: 'Agent deleted',
             body: 'Agent successfully deleted'
-        })
+        });
         if (this.navigateOnDelete) {
             this.router.navigate(this.navigateOnDelete);
         }

@@ -1,8 +1,7 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup } from '@angular/forms';
 import { ToastService } from '@services/toast.service';
-import { MutationResult } from 'apollo-angular';
 import {
     DataEntryAgentDescriptionGQL,
     DataEntryAgentDescriptionQuery,
@@ -17,16 +16,18 @@ import _ from 'underscore';
 import { FormService } from '../../shared/form.service';
 import { FormStatus } from '../../shared/types';
 import { sourceMentionSelectOptions } from '../../shared/utils';
+import { Apollo } from 'apollo-angular';
 
 
 @Component({
     selector: 'lc-agent-description-form',
     templateUrl: './agent-description-form.component.html',
     styleUrls: ['./agent-description-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AgentDescriptionFormComponent implements OnDestroy {
-    genderOptions: { value: Gender, label: string }[] = [
+    genderOptions: { value: Gender, label: string; }[] = [
         { value: Gender.Female, label: 'Female' },
         { value: Gender.Male, label: 'Male' },
         { value: Gender.Other, label: 'Other' },
@@ -51,7 +52,7 @@ export class AgentDescriptionFormComponent implements OnDestroy {
     });
 
     isGroup$: Observable<boolean>;
-    locations$: Observable<{ id: string, name: string }[]>;
+    locations$: Observable<{ id: string, name: string; }[]>;
 
     status$ = new BehaviorSubject<FormStatus>('idle');
 
@@ -67,7 +68,8 @@ export class AgentDescriptionFormComponent implements OnDestroy {
     ) {
         this.formService.attachForm(this.formName, this.status$);
         this.data$ = this.id$.pipe(
-            switchMap(id => this.agentQuery.watch({ id }).valueChanges),
+            switchMap(id => this.agentQuery.watch({ variables: { id } }).valueChanges),
+            filter((result) => result.dataState === 'complete'),
             map(result => result.data),
             takeUntilDestroyed(),
             shareReplay(1),
@@ -136,23 +138,21 @@ export class AgentDescriptionFormComponent implements OnDestroy {
     }
 
     private makeMutation(input: UpdateAgentInput):
-        Observable<MutationResult<DataEntryUpdateAgentMutation>> {
-        return this.agentMutation.mutate({ input }, {
+        Observable<Apollo.MutateResult<DataEntryUpdateAgentMutation>> {
+        return this.agentMutation.mutate({
+            variables: { input },
             errorPolicy: 'all',
-            refetchQueries: [
-                'DataEntryAgentDescription'
-            ],
+            refetchQueries: ['DataEntryAgentDescription'],
         });
     }
 
-    private onMutationResult(result: MutationResult<DataEntryUpdateAgentMutation>): void {
-        if (result.errors?.length) {
+    private onMutationResult(result: Apollo.MutateResult<DataEntryUpdateAgentMutation>): void {
+        if (result.error) {
             this.status$.next('error');
-            const messages = result.errors.map(error => error.message);
             this.toastService.show({
                 type: 'danger',
                 header: 'Failed to save form',
-                body: messages.join('\n\n'),
+                body: result.error.message,
             });
         } else if (result.data?.updateAgent?.errors.length) {
             this.status$.next('error');

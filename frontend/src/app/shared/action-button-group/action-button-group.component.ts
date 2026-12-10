@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from "@angular/core";
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { actionIcons } from "@shared/icons";
 
@@ -6,6 +6,7 @@ import { actionIcons } from "@shared/icons";
     selector: "lc-action-button-group",
     templateUrl: "./action-button-group.component.html",
     styleUrls: ["./action-button-group.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ActionButtonGroupComponent {

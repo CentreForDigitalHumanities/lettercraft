@@ -1,8 +1,8 @@
-import { Component, DestroyRef, OnDestroy, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormGroup, FormControl } from "@angular/forms";
 import { ToastService } from "@services/toast.service";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 import {
     DataEntryLocationStructuresGQL,
     DataEntryStructuresGQL,
@@ -53,19 +53,21 @@ const structureTypeIconMapping: Record<SpaceStructureLevelChoices, IconDefinitio
     selector: "lc-location-structures-form",
     templateUrl: "./location-structures-form.component.html",
     styleUrls: ["./location-structures-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LocationStructuresFormComponent implements OnInit, OnDestroy {
     private id$ = this.formService.id$;
 
     private location$ = this.id$.pipe(
-        switchMap((id) => this.locationQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.locationQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data.spaceDescription),
         share()
     );
 
     public structureOptions$: Observable<MultiselectOption[]> = this.structuresQuery.fetch().pipe(
-        map((result) => result.data.structures),
+        map((result) => result.data?.structures ?? []),
         map((structures) =>
             structures.map((structure) => ({
                 value: structure.id,
@@ -99,7 +101,7 @@ export class LocationStructuresFormComponent implements OnInit, OnDestroy {
         private locationQuery: DataEntryLocationStructuresGQL,
         private structuresQuery: DataEntryStructuresGQL,
         private updateLocation: DataEntryUpdateLocationGQL
-    ) {}
+    ) { }
 
     ngOnInit(): void {
         this.formService.attachForm(this.formName, this.status$);
@@ -150,17 +152,19 @@ export class LocationStructuresFormComponent implements OnInit, OnDestroy {
     private performMutation(
         form: LocationStructuresSpaceDescription,
         id: string
-    ): Observable<MutationResult<DataEntryUpdateLocationMutation>> {
+    ): Observable<Apollo.MutateResult<DataEntryUpdateLocationMutation>> {
         return this.updateLocation.mutate({
-            spaceData: {
-                id,
-                structures: form.structures,
+            variables: {
+                spaceData: {
+                    id,
+                    structures: form.structures,
+                },
             },
         });
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryUpdateLocationMutation>
+        result: Apollo.MutateResult<DataEntryUpdateLocationMutation>
     ): void {
         const errors = result.data?.updateSpace?.errors;
         if (errors && errors.length > 0) {

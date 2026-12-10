@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { controlErrorMessages$, updateFormValidity } from "../utils";
 import { AuthService } from "@services/auth.service";
@@ -14,6 +14,7 @@ type PasswordForgottenForm = {
     selector: "lc-password-forgotten",
     templateUrl: "./password-forgotten.component.html",
     styleUrls: ["./password-forgotten.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class PasswordForgottenComponent implements OnInit {
@@ -32,7 +33,7 @@ export class PasswordForgottenComponent implements OnInit {
         private authService: AuthService,
         private toastService: ToastService,
         private destroyRef: DestroyRef,
-    ) {}
+    ) { }
 
     ngOnInit(): void {
         this.authService.passwordForgotten.success$

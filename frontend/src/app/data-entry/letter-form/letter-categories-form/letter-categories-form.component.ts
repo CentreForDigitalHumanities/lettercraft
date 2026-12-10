@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnDestroy, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { FormControl, FormGroup } from "@angular/forms";
 import { ToastService } from "@services/toast.service";
 import {
@@ -21,7 +21,7 @@ import { MultiselectOption } from "../../shared/multiselect/multiselect.componen
 import { FormStatus } from "../../shared/types";
 import { FormService } from "../../shared/form.service";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 
 interface LetterCategories {
     categories: string[];
@@ -35,13 +35,15 @@ type LetterCategoriesForm = {
     selector: "lc-letter-categories-form",
     templateUrl: "./letter-categories-form.component.html",
     styleUrls: ["./letter-categories-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LetterCategoriesFormComponent implements OnInit, OnDestroy {
     private id$ = this.formService.id$;
 
     public letter$ = this.id$.pipe(
-        switchMap((id) => this.letterQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.letterQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data.letterDescription)
     );
 
@@ -53,6 +55,7 @@ export class LetterCategoriesFormComponent implements OnInit, OnDestroy {
 
     public letterCategories$: Observable<MultiselectOption[]> =
         this.letterCategoriesQuery.watch().valueChanges.pipe(
+            filter((result) => result.dataState === "complete"),
             map((result) => result.data.letterCategories),
             map((categories) =>
                 categories.map((category) => ({
@@ -73,7 +76,7 @@ export class LetterCategoriesFormComponent implements OnInit, OnDestroy {
         private letterQuery: DataEntryLetterCategoriesGQL,
         private letterCategoriesQuery: DataEntryAllLetterCategoriesGQL,
         private updateLetter: DataEntryUpdateLetterGQL
-    ) {}
+    ) { }
 
     ngOnInit(): void {
         this.formService.attachForm(this.formName, this.status$);
@@ -127,17 +130,19 @@ export class LetterCategoriesFormComponent implements OnInit, OnDestroy {
     private performMutation(
         form: LetterCategories,
         id: string
-    ): Observable<MutationResult<DataEntryUpdateLetterMutation>> {
+    ): Observable<Apollo.MutateResult<DataEntryUpdateLetterMutation>> {
         return this.updateLetter.mutate({
-            letterData: {
-                id,
-                categories: form.categories,
+            variables: {
+                letterData: {
+                    id,
+                    categories: form.categories,
+                },
             },
         });
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryUpdateLetterMutation>
+        result: Apollo.MutateResult<DataEntryUpdateLetterMutation>
     ): void {
         const errors = result.data?.updateLetter?.errors;
         if (errors && errors.length > 0) {

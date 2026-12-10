@@ -1,6 +1,5 @@
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
 
 import { AuthService } from './auth.service';
 import { SessionService } from './session.service';
@@ -11,9 +10,11 @@ describe('AuthService', () => {
 
     beforeEach(() => {
         TestBed.configureTestingModule({
-    imports: [RouterTestingModule],
-    providers: [SessionService, provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()]
-});
+            providers: [
+                SessionService,
+                provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()
+            ]
+        });
         service = TestBed.inject(AuthService);
     });
 

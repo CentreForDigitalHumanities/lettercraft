@@ -1,12 +1,9 @@
+import { type MockedFunction, type MockedObject } from "vitest";
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BrowseComponent } from './browse.component';
 import { SearchService } from '@services/search.service';
-import {
-    BrowseSearchGQL, BrowseSearchQuery,
-    BrowseSourcesPageGQL, BrowseEpisodesPageGQL, BrowseAgentsPageGQL,
-    BrowseLettersPageGQL, BrowseGiftsPageGQL, BrowseLocationsPageGQL,
-} from 'generated/graphql';
-import { of } from 'rxjs';
+import { BrowseSearchGQL, BrowseSearchQuery, BrowseSourcesPageGQL, BrowseEpisodesPageGQL, BrowseAgentsPageGQL, BrowseLettersPageGQL, BrowseGiftsPageGQL, BrowseLocationsPageGQL, } from 'generated/graphql';
+import { of, Subject } from 'rxjs';
 import { NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
 import { SharedTestingModule } from '@shared/shared-testing.module';
 import { DataModule } from '../data.module';
@@ -22,28 +19,49 @@ const mockSearchData: BrowseSearchQuery = {
     }
 };
 
+type MockQuery = { watch: MockedFunction<() => unknown> };
+
+/** A watch() result whose valueChanges never emits, so page queries stay idle. */
+const idleQueryRef = () => ({ valueChanges: new Subject<never>() });
+
 describe('BrowseComponent', () => {
     let component: BrowseComponent;
     let fixture: ComponentFixture<BrowseComponent>;
-    let mockSearchService: jasmine.SpyObj<SearchService>;
-    let mockSearchQuery: jasmine.SpyObj<BrowseSearchGQL>;
-    let mockSourcesPageQuery: jasmine.SpyObj<BrowseSourcesPageGQL>;
-    let mockEpisodesPageQuery: jasmine.SpyObj<BrowseEpisodesPageGQL>;
-    let mockAgentsPageQuery: jasmine.SpyObj<BrowseAgentsPageGQL>;
-    let mockLettersPageQuery: jasmine.SpyObj<BrowseLettersPageGQL>;
-    let mockGiftsPageQuery: jasmine.SpyObj<BrowseGiftsPageGQL>;
-    let mockLocationsPageQuery: jasmine.SpyObj<BrowseLocationsPageGQL>;
+    let mockSearchService: MockedObject<Pick<SearchService, "createSearch">>;
+    let mockSearchQuery: MockQuery;
+    let mockSourcesPageQuery: MockQuery;
+    let mockEpisodesPageQuery: MockQuery;
+    let mockAgentsPageQuery: MockQuery;
+    let mockLettersPageQuery: MockQuery;
+    let mockGiftsPageQuery: MockQuery;
+    let mockLocationsPageQuery: MockQuery;
     let element: HTMLElement;
 
     beforeEach(async () => {
-        mockSearchService = jasmine.createSpyObj('SearchService', ['createSearch']);
-        mockSearchQuery = jasmine.createSpyObj('BrowseSearchGQL', ['watch']);
-        mockSourcesPageQuery = jasmine.createSpyObj('BrowseSourcesPageGQL', ['watch']);
-        mockEpisodesPageQuery = jasmine.createSpyObj('BrowseEpisodesPageGQL', ['watch']);
-        mockAgentsPageQuery = jasmine.createSpyObj('BrowseAgentsPageGQL', ['watch']);
-        mockLettersPageQuery = jasmine.createSpyObj('BrowseLettersPageGQL', ['watch']);
-        mockGiftsPageQuery = jasmine.createSpyObj('BrowseGiftsPageGQL', ['watch']);
-        mockLocationsPageQuery = jasmine.createSpyObj('BrowseLocationsPageGQL', ['watch']);
+        mockSearchService = {
+            createSearch: vi.fn().mockName("SearchService.createSearch")
+        };
+        mockSearchQuery = {
+            watch: vi.fn().mockName("BrowseSearchGQL.watch")
+        };
+        mockSourcesPageQuery = {
+            watch: vi.fn().mockName("BrowseSourcesPageGQL.watch")
+        };
+        mockEpisodesPageQuery = {
+            watch: vi.fn().mockName("BrowseEpisodesPageGQL.watch")
+        };
+        mockAgentsPageQuery = {
+            watch: vi.fn().mockName("BrowseAgentsPageGQL.watch")
+        };
+        mockLettersPageQuery = {
+            watch: vi.fn().mockName("BrowseLettersPageGQL.watch")
+        };
+        mockGiftsPageQuery = {
+            watch: vi.fn().mockName("BrowseGiftsPageGQL.watch")
+        };
+        mockLocationsPageQuery = {
+            watch: vi.fn().mockName("BrowseLocationsPageGQL.watch")
+        };
 
         await TestBed.configureTestingModule({
             imports: [DataModule, SharedTestingModule, NgbNavModule],
@@ -60,7 +78,7 @@ describe('BrowseComponent', () => {
         }).compileComponents();
 
         // Setup default mock behavior
-        mockSearchService.createSearch.and.returnValue(of({
+        mockSearchService.createSearch.mockReturnValue(of({
             loading: false,
             data: mockSearchData,
             error: null,
@@ -71,11 +89,17 @@ describe('BrowseComponent', () => {
         }));
 
         // Setup page query mocks
+        mockSourcesPageQuery.watch.mockReturnValue(idleQueryRef());
+        mockEpisodesPageQuery.watch.mockReturnValue(idleQueryRef());
+        mockAgentsPageQuery.watch.mockReturnValue(idleQueryRef());
+        mockLettersPageQuery.watch.mockReturnValue(idleQueryRef());
+        mockGiftsPageQuery.watch.mockReturnValue(idleQueryRef());
+        mockLocationsPageQuery.watch.mockReturnValue(idleQueryRef());
 
         fixture = TestBed.createComponent(BrowseComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
-        element = fixture.debugElement.nativeElement as HTMLElement;
+        element = fixture.debugElement.nativeElement;
     });
 
     it('should create', () => {
@@ -91,9 +115,9 @@ describe('BrowseComponent', () => {
 
         it('should prevent default event and emit search', () => {
             const event = new Event('submit');
-            spyOn(event, 'preventDefault');
+            vi.spyOn(event, 'preventDefault').mockReturnValue(undefined);
 
-            spyOn(component.formSubmit$, 'next');
+            vi.spyOn(component.formSubmit$, 'next').mockReturnValue(undefined);
 
             form.dispatchEvent(event);
 
@@ -112,10 +136,9 @@ describe('BrowseComponent', () => {
 
     describe('searchResult$ observable', () => {
         it('should call createSearch with correct parameters', () => {
-            expect(mockSearchService.createSearch).toHaveBeenCalledWith(
-                jasmine.any(Object),
-                mockSearchQuery
-            );
+            const call = mockSearchService.createSearch.mock.calls[0];
+            expect(call[0]).toBe(component.searchValue$);
+            expect(call[1]).toBe(mockSearchQuery);
         });
     });
 

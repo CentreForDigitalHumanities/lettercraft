@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { FormStatus } from '../types';
 import { Observable } from 'rxjs';
 import { statusIcons } from '@shared/icons';
@@ -7,6 +7,7 @@ import { statusIcons } from '@shared/icons';
     selector: 'lc-form-status',
     templateUrl: './form-status.component.html',
     styleUrls: ['./form-status.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FormStatusComponent {

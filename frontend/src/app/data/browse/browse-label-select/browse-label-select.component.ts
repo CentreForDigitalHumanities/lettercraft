@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { actionIcons } from '@shared/icons';
@@ -10,6 +10,7 @@ import { map } from 'rxjs';
     templateUrl: './browse-label-select.component.html',
     styleUrl: './browse-label-select.component.scss',
     standalone: false,
+    changeDetection: ChangeDetectionStrategy.Eager,
     providers: [
         {
             provide: NG_VALUE_ACCESSOR,
@@ -24,7 +25,7 @@ export class BrowseLabelSelectComponent implements ControlValueAccessor {
     public selectedLabelIds = signal<string[]>([]);
 
     public readonly allLabels = toSignal(this.labelsQuery.fetch().pipe(
-        map(result => result.data.episodeCategories)
+        map(result => result.data?.episodeCategories ?? [])
     ), { initialValue: [] });
 
     private onChange: (value: string[]) => void = () => { };

@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, DestroyRef, OnInit } from "@angular/core";
+import { AfterViewInit, Component, DestroyRef, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router } from "@angular/router";
 import { AuthService } from "@services/auth.service";
@@ -10,6 +10,7 @@ import { KeyInfo } from "../models/user";
     selector: "lc-verify-email",
     templateUrl: "./verify-email.component.html",
     styleUrls: ["./verify-email.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class VerifyEmailComponent implements OnInit, AfterViewInit {

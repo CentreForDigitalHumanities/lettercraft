@@ -1,9 +1,9 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { actionIcons } from '@shared/icons';
 import { CreateEpisodeEntityLinkInput, DataEntryCreateEpisodeEntityLinkGQL, DataEntryDeleteEpisodeEntityLinkGQL, DataEntryDeleteEpisodeEntityLinkMutationVariables, DataEntryLetterEpisodesGQL, DataEntryLetterEpisodesQuery, Entity } from 'generated/graphql';
-import { map, Observable, Observer, Subject, switchMap, withLatestFrom } from 'rxjs';
+import { filter, map, Observable, Observer, Subject, switchMap, withLatestFrom } from 'rxjs';
 import { formStatusSubject } from '../../shared/utils';
-import { MutationResult } from 'apollo-angular';
+import { Apollo } from 'apollo-angular';
 import { FormService } from '../../shared/form.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { differenceBy, splat } from '@shared/utils';
@@ -13,11 +13,12 @@ import { ApolloCache } from '@apollo/client/core';
     selector: 'lc-letter-episodes-form',
     templateUrl: './letter-episodes-form.component.html',
     styleUrls: ['./letter-episodes-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LetterEpisodesFormComponent implements OnDestroy {
     data$: Observable<DataEntryLetterEpisodesQuery>;
-    availableEpisodes$: Observable<{ name: string, id: string }[]>;
+    availableEpisodes$: Observable<{ name: string, id: string; }[]>;
 
     addEpisode$ = new Subject<string>();
     removeEpisode$ = new Subject<string>();
@@ -26,7 +27,7 @@ export class LetterEpisodesFormComponent implements OnDestroy {
     formName = 'episodes';
     entityType = Entity.Letter;
 
-    private mutationRequestObserver: Partial<Observer<MutationResult>> = {
+    private mutationRequestObserver: Partial<Observer<Apollo.MutateResult<unknown>>> = {
         next: this.onSuccess.bind(this),
         error: this.onError.bind(this),
     };
@@ -39,7 +40,8 @@ export class LetterEpisodesFormComponent implements OnDestroy {
     ) {
         this.formService.attachForm(this.formName, this.status$);
         this.data$ = this.formService.id$.pipe(
-            switchMap(id => this.query.watch({ id }).valueChanges),
+            switchMap(id => this.query.watch({ variables: { id } }).valueChanges),
+            filter(result => result.dataState === "complete"),
             map(result => result.data),
             takeUntilDestroyed(),
         );
@@ -72,7 +74,8 @@ export class LetterEpisodesFormComponent implements OnDestroy {
             entityType: this.entityType,
         };
         this.status$.next('loading');
-        this.addMutation.mutate({ input }, {
+        this.addMutation.mutate({
+            variables: { input },
             update: (cache) => this.updateCache(episodeID, letterID, cache),
         }).subscribe(this.mutationRequestObserver);
     }
@@ -84,9 +87,10 @@ export class LetterEpisodesFormComponent implements OnDestroy {
             entityType: this.entityType,
         };
         this.status$.next('loading');
-        this.removeMutation.mutate(data, {
+        this.removeMutation.mutate({
+            variables: data,
             update: (cache) => this.updateCache(episodeID, letterID, cache),
-        }).subscribe(this.mutationRequestObserver)
+        }).subscribe(this.mutationRequestObserver);
     }
 
     onSuccess() {
@@ -98,7 +102,7 @@ export class LetterEpisodesFormComponent implements OnDestroy {
         this.status$.next('error');
     }
 
-    private updateCache(episodeID: string, letterID: string, cache: ApolloCache<unknown>) {
+    private updateCache(episodeID: string, letterID: string, cache: ApolloCache) {
         cache.evict({
             id: cache.identify({ __typename: "EpisodeType", id: episodeID }),
             fieldName: 'letters',
@@ -112,7 +116,7 @@ export class LetterEpisodesFormComponent implements OnDestroy {
 
     private availableEpisodes(
         data: DataEntryLetterEpisodesQuery
-    ): { name: string, id: string }[] {
+    ): { name: string, id: string; }[] {
         const allEpisodes = data.letterDescription?.source.episodes || [];
         const linkedEpisodes = data.letterDescription?.episodes.map(link => link.episode) || [];
         return differenceBy(allEpisodes, linkedEpisodes, 'id');

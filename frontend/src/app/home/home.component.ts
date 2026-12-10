@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { dataIcons } from '@shared/icons';
 
 @Component({
     selector: 'lc-home',
     templateUrl: './home.component.html',
     styleUrls: ['./home.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HomeComponent {
@@ -46,5 +47,5 @@ export class HomeComponent {
             icon: 'envelope',
             href: 'https://lettercraft.sites.uu.nl/contact/',
         }
-    ]
+    ];
 }

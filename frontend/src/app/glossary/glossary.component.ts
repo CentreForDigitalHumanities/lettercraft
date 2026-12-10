@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, OnInit } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { APIGlossaryItem, APIGlossaryReference, parseGlossary, parseReferences } from './glossary';
 import { Breadcrumb } from '@shared/breadcrumb/breadcrumb.component';
 import { BehaviorSubject, filter, map } from 'rxjs';
@@ -13,6 +13,7 @@ type Section = 'glossary' | 'references';
     selector: 'lc-glossary',
     templateUrl: './glossary.component.html',
     styleUrl: './glossary.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
 })
 export class GlossaryComponent implements OnInit, AfterViewInit {
@@ -41,7 +42,7 @@ export class GlossaryComponent implements OnInit, AfterViewInit {
         private http: HttpClient,
         private el: ElementRef<HTMLElement>,
         private destroy: DestroyRef
-    ) {}
+    ) { }
 
     ngOnInit() {
         this.itemsRequest.subject.next(null);

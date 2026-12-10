@@ -1,6 +1,6 @@
-import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { SelectOptions } from '../types';
-import { debounceTime, distinctUntilChanged, map, Observable, shareReplay, skip, Subject, switchMap, tap, withLatestFrom } from 'rxjs';
+import { debounceTime, distinctUntilChanged, filter, map, Observable, shareReplay, skip, Subject, switchMap, tap, withLatestFrom } from 'rxjs';
 import { actionIcons } from '@shared/icons';
 import {
     SourceMention,
@@ -16,7 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup } from '@angular/forms';
 import { entityTypeNames, formStatusSubject, sourceMentionSelectOptions } from '../utils';
 import _ from 'underscore';
-import { MutationResult } from 'apollo-angular';
+import { Apollo } from 'apollo-angular';
 import { FormService } from '../form.service';
 
 
@@ -27,6 +27,7 @@ let nextID = 0;
     selector: 'lc-episode-link-form',
     templateUrl: './episode-link-form.component.html',
     styleUrls: ['./episode-link-form.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EpisodeLinkFormComponent implements OnChanges, OnDestroy {
@@ -68,7 +69,8 @@ export class EpisodeLinkFormComponent implements OnChanges, OnDestroy {
         this.formService.attachForm(this.id, this.status$);
 
         this.data$ = this.link$.pipe(
-            switchMap((link) => query.watch(link).valueChanges),
+            switchMap((link) => query.watch({ variables: link }).valueChanges),
+            filter((result) => result.dataState === "complete"),
             map(result => result.data),
             shareReplay(1),
             takeUntilDestroyed(),
@@ -155,17 +157,18 @@ export class EpisodeLinkFormComponent implements OnChanges, OnDestroy {
     }
 
     private makeMutation(mutationInput: DataEntryUpdateEpisodeEntityLinkMutationVariables) {
-        return this.updateMutation.mutate(mutationInput, {
+        return this.updateMutation.mutate({
+            variables: mutationInput,
             errorPolicy: 'all',
             refetchQueries: [
                 'DataEntryEpisodeEntity',
             ],
-        })
+        });
     }
 
-    private onMutationResult(result: MutationResult<DataEntryUpdateEpisodeEntityLinkMutation>) {
-        if (result.errors?.length) {
-            console.error(result.errors);
+    private onMutationResult(result: Apollo.MutateResult<DataEntryUpdateEpisodeEntityLinkMutation>) {
+        if (result.error) {
+            console.error(result.error);
             this.status$.next('error');
         } else if (result.data?.updateEpisodeEntityLink?.errors?.length) {
             console.error(result.data.updateEpisodeEntityLink.errors);

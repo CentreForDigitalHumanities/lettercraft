@@ -11,7 +11,7 @@ export interface HighlightRange {
 }
 
 
-export function highlightSegments (value: string, query?: string): HighlightSegment[] {
+export function highlightSegments(value: string, query?: string): HighlightSegment[] {
     const ranges = getRanges(value, query);
     return toSegments(value, ranges);
 }
@@ -32,7 +32,7 @@ export function getRanges(value: string, query?: string): HighlightRange[] {
 function parseQuery(query: string): RegExp[] {
     const terms = query.split(/\s+/);
     return terms.map(term => {
-        const escaped = (RegExp as unknown as any).escape(term) // RegExp.escape requires Typescript >= 6.0 to be recognised
+        const escaped = RegExp.escape(term); // RegExp.escape requires Typescript >= 6.0 to be recognised
         return RegExp(escaped, 'gi');
     });
 }
@@ -58,7 +58,7 @@ function matchRanges(matches: RegExpStringIterator<RegExpExecArray>[]): Highligh
                 overlap.start = Math.min(overlap.start, start);
                 overlap.end = Math.max(overlap.end, end);
             } else {
-                ranges.push({start, end });
+                ranges.push({ start, end });
             }
         }
     }
@@ -81,8 +81,8 @@ export function toSegments(
     const next = highlightRanges[0];
     const lead: HighlightSegment[] =
         next.start > startIndex ?
-        [{ text: text.slice(startIndex, next.start), highlight: false }] :
-        [];
+            [{ text: text.slice(startIndex, next.start), highlight: false }] :
+            [];
     const match: HighlightSegment = { text: text.slice(next.start, next.end), highlight: true };
     const tail: HighlightSegment[] = toSegments(text, highlightRanges.slice(1), next.end);
 

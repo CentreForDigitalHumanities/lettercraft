@@ -23,7 +23,7 @@ const fakeUser: User = {
     description: '',
     publicRole: null,
     picture: null,
-}
+};
 
 @Injectable()
 class AuthServiceMock extends AuthService {
@@ -73,7 +73,7 @@ describe("UserSettingsComponent", () => {
 
         httpTestingController.expectNone("/users/user/");
 
-        expect(component.form.controls.username?.invalid).toBeTrue();
+        expect(component.form.controls.username?.invalid).toBe(true);
         expect(component.form.controls.username?.errors).toEqual({
             required: true
         });
@@ -85,9 +85,9 @@ describe("UserSettingsComponent", () => {
 
         httpTestingController.expectNone("/users/user/");
 
-        expect(component.form.controls.username?.invalid).toBeTrue();
+        expect(component.form.controls.username?.invalid).toBe(true);
         expect(component.form.controls.username?.errors).toEqual({
-            minlength: {requiredLength: 3, actualLength: 2}
+            minlength: { requiredLength: 3, actualLength: 2 }
         });
     });
 
@@ -97,12 +97,12 @@ describe("UserSettingsComponent", () => {
 
         const req = httpTestingController.expectOne("/users/user/");
         req.flush({
-            username: ["A user with that username already exists." ]
+            username: ["A user with that username already exists."]
         }, {
             status: 400, statusText: "Bad request"
         });
 
-        expect(component.form.invalid).toBeTrue();
+        expect(component.form.invalid).toBe(true);
         expect(component.form.controls.username?.errors).toEqual({
             'invalid': 'A user with that username already exists.'
         });
@@ -112,14 +112,14 @@ describe("UserSettingsComponent", () => {
         const loading = TestBed.runInInjectionContext(() => toSignal(component.requestResetLoading$));
 
         component.requestPasswordReset();
-        expect(loading()).toBeTrue()
+        expect(loading()).toBe(true);
 
         const req = httpTestingController.expectOne("/users/password/reset/");
         req.flush({
             detail: "Password reset e-mail has been sent."
         });
 
-        expect(loading()).toBeFalse();
+        expect(loading()).toBe(false);
         expect(toastService.toasts.length).toBe(1);
     });
 
@@ -129,7 +129,7 @@ describe("UserSettingsComponent", () => {
         component.form.controls.firstName.setValue('Bilbo');
 
         component.submit();
-        expect(loading()).toBeTrue()
+        expect(loading()).toBe(true);
 
         const req = httpTestingController.expectOne("/users/user/");
         req.flush({
@@ -141,7 +141,7 @@ describe("UserSettingsComponent", () => {
             "is_staff": false
         });
 
-        expect(loading()).toBeFalse();
+        expect(loading()).toBe(false);
         expect(toastService.toasts.length).toBe(1);
         expect(component.form.controls.firstName.value).toBe('Bilbo');
     });
@@ -152,7 +152,7 @@ describe("UserSettingsComponent", () => {
         component.form.controls.username?.setValue('Samwise');
 
         component.submit();
-        expect(loading()).toBeTrue();
+        expect(loading()).toBe(true);
 
         const req = httpTestingController.expectOne("/users/user/");
         req.flush({
@@ -164,7 +164,7 @@ describe("UserSettingsComponent", () => {
             "is_staff": false
         });
 
-        expect(loading()).toBeFalse();
+        expect(loading()).toBe(false);
         expect(toastService.toasts.length).toBe(1);
         expect(component.form.controls.username?.value).toBe('Samwise');
     });
@@ -173,7 +173,7 @@ describe("UserSettingsComponent", () => {
         const loading = TestBed.runInInjectionContext(() => toSignal(component.updateSettingsLoading$));
 
         component.submit();
-        expect(loading()).toBeTrue();
+        expect(loading()).toBe(true);
 
         const req = httpTestingController.expectOne("/users/user/").request;
         expect(req.method).toBe('PATCH');

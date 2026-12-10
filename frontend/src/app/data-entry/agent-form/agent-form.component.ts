@@ -1,8 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { Breadcrumb } from '@shared/breadcrumb/breadcrumb.component';
 import { actionIcons, dataIcons } from '@shared/icons';
 import { DataEntryAgentGQL, DataEntryAgentQuery } from 'generated/graphql';
-import { map, Observable, switchMap } from 'rxjs';
+import { filter, map, Observable, switchMap } from 'rxjs';
 import { FormService } from '../shared/form.service';
 import { agentIcon } from '@shared/icons-utils';
 
@@ -11,6 +11,7 @@ import { agentIcon } from '@shared/icons-utils';
     templateUrl: './agent-form.component.html',
     styleUrls: ['./agent-form.component.scss'],
     providers: [FormService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AgentFormComponent {
@@ -28,14 +29,15 @@ export class AgentFormComponent {
         private formService: FormService,
     ) {
         this.data$ = this.id$.pipe(
-            switchMap(id => this.agentQuery.watch({ id }).valueChanges),
+            switchMap(id => this.agentQuery.watch({ variables: { id } }).valueChanges),
+            filter((result) => result.dataState === 'complete'),
             map(result => result.data),
         );
     }
 
     sourceLink(data: DataEntryAgentQuery): string[] | undefined {
         if (data.agentDescription?.source) {
-            return ['/data-entry', 'sources', data.agentDescription.source.id]
+            return ['/data-entry', 'sources', data.agentDescription.source.id];
         }
         return undefined;
     }
@@ -59,7 +61,7 @@ export class AgentFormComponent {
                 { link: '/', label: 'Lettercraft' },
                 { link: '/data-entry', label: 'Data entry' },
                 { link: '', label: 'Agent not found' }
-            ]
+            ];
         }
     }
 }

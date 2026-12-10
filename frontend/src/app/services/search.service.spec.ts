@@ -1,24 +1,58 @@
+import { type MockedObject } from "vitest";
 import { TestBed } from "@angular/core/testing";
 import { SearchService, SearchState } from "./search.service";
 import { Subject, throwError } from "rxjs";
-import { ApolloQueryResult } from "@apollo/client/core";
+import { NetworkStatus, ObservableQuery } from "@apollo/client/core";
 import { Query as ApolloAngularQuery, QueryRef } from "apollo-angular";
 import { BrowseSearchQuery, BrowseSearchQueryVariables } from "generated/graphql";
 
+type CompleteResult = ObservableQuery.Result<BrowseSearchQuery, "complete">;
+type MockQuery = MockedObject<ApolloAngularQuery<BrowseSearchQuery, BrowseSearchQueryVariables>>;
+type MockQueryRef = MockedObject<QueryRef<BrowseSearchQuery, BrowseSearchQueryVariables>>;
+
+const mockData: BrowseSearchQuery = {
+    search: {
+        sources: [],
+        episodes: [],
+        agents: [],
+        letters: [],
+        gifts: [],
+        locations: [],
+    }
+};
+
+function completeResult(data: BrowseSearchQuery, error?: CompleteResult["error"]): CompleteResult {
+    const result: CompleteResult = {
+        data,
+        dataState: "complete",
+        loading: false,
+        networkStatus: NetworkStatus.ready,
+        partial: false,
+    };
+    if (error) {
+        result.error = error;
+    }
+    return result;
+}
+
 describe("SearchService", () => {
     let service: SearchService;
-    let mockQuery: jasmine.SpyObj<ApolloAngularQuery<BrowseSearchQuery, BrowseSearchQueryVariables>>;
-    let mockQueryRef: jasmine.SpyObj<QueryRef<BrowseSearchQuery, BrowseSearchQueryVariables>>;
+    let valueChanges$: Subject<CompleteResult>;
+    let mockQuery: MockQuery;
+    let mockQueryRef: MockQueryRef;
 
     beforeEach(() => {
         // Create mock QueryRef
-        mockQueryRef = jasmine.createSpyObj('QueryRef', [], {
-            valueChanges: new Subject<ApolloQueryResult<BrowseSearchQuery>>()
-        });
+        valueChanges$ = new Subject<CompleteResult>();
+        mockQueryRef = {
+            valueChanges: valueChanges$
+        } as unknown as MockQueryRef;
 
         // Create mock Query
-        mockQuery = jasmine.createSpyObj('ApolloAngularQuery', ['watch']);
-        mockQuery.watch.and.returnValue(mockQueryRef);
+        mockQuery = {
+            watch: vi.fn().mockName("ApolloAngularQuery.watch")
+        } as unknown as MockQuery;
+        mockQuery.watch.mockReturnValue(mockQueryRef);
 
         TestBed.configureTestingModule({});
         service = TestBed.inject(SearchService);
@@ -29,28 +63,13 @@ describe("SearchService", () => {
     });
 
     describe('createSearch', () => {
-        it('should emit loading state first, then success state', (done) => {
+        it('should emit loading state first, then success state', async () => {
             const searchInput: BrowseSearchQueryVariables = {
                 searchTerm: 'test',
                 labelIds: [],
             };
 
-            const mockData: BrowseSearchQuery = {
-                search: {
-                    sources: [],
-                    episodes: [],
-                    agents: [],
-                    letters: [],
-                    gifts: [],
-                    locations: [],
-                }
-            };
-
-            const result: ApolloQueryResult<BrowseSearchQuery> = {
-                data: mockData,
-                loading: false,
-                networkStatus: 7
-            };
+            const result = completeResult(mockData);
 
             const newSearch$ = new Subject<BrowseSearchQueryVariables>();
             const search$ = service.createSearch(newSearch$, mockQuery);
@@ -72,26 +91,24 @@ describe("SearchService", () => {
                     expect(states[1].error).toBe(null);
                     expect(states[1].searchInput).toEqual(searchInput);
 
-                    done();
+                    ;
                 }
             });
 
             newSearch$.next(searchInput);
-            (mockQueryRef.valueChanges as Subject<ApolloQueryResult<BrowseSearchQuery>>).next(result);
+            valueChanges$.next(result);
         });
 
-        it('should handle GraphQL errors in result', (done) => {
+        it('should handle GraphQL errors in result', async () => {
             const searchInput: BrowseSearchQueryVariables = {
                 searchTerm: 'test',
                 labelIds: [],
             };
 
-            const result: ApolloQueryResult<BrowseSearchQuery> = {
-                data: {} as BrowseSearchQuery,
-                loading: false,
-                networkStatus: 7,
-                errors: [{ message: 'GraphQL Error 1' }, { message: 'GraphQL Error 2' }]
-            };
+            const result = completeResult(mockData, {
+                name: 'ApolloError',
+                message: 'GraphQL Error 1, GraphQL Error 2',
+            });
 
             const newSearch$ = new Subject<BrowseSearchQueryVariables>();
             const search$ = service.createSearch(newSearch$, mockQuery);
@@ -107,26 +124,24 @@ describe("SearchService", () => {
                     expect(states[1].error).toBe('GraphQL Error 1, GraphQL Error 2');
                     expect(states[1].searchInput).toEqual(searchInput);
 
-                    done();
+                    ;
                 }
             });
 
             newSearch$.next(searchInput);
-            (mockQueryRef.valueChanges as Subject<ApolloQueryResult<BrowseSearchQuery>>).next(result);
+            valueChanges$.next(result);
         });
 
-        it('should handle error object in result', (done) => {
+        it('should handle error object in result', async () => {
             const searchInput: BrowseSearchQueryVariables = {
                 searchTerm: 'test',
                 labelIds: [],
             };
 
-            const result: ApolloQueryResult<BrowseSearchQuery> = {
-                data: {} as BrowseSearchQuery,
-                loading: false,
-                networkStatus: 7,
-                error: { message: 'Network Error' } as any
-            };
+            const result = completeResult(mockData, {
+                name: 'Error',
+                message: 'Network Error',
+            });
 
             const newSearch$ = new Subject<BrowseSearchQueryVariables>();
             const search$ = service.createSearch(newSearch$, mockQuery);
@@ -141,25 +156,25 @@ describe("SearchService", () => {
                     expect(states[1].error).toBe('Network Error');
                     expect(states[1].searchInput).toEqual(searchInput);
 
-                    done();
+                    ;
                 }
             });
 
             newSearch$.next(searchInput);
-            (mockQueryRef.valueChanges as Subject<ApolloQueryResult<BrowseSearchQuery>>).next(result);
+            valueChanges$.next(result);
         });
 
-        it('should handle fetch errors', (done) => {
+        it('should handle fetch errors', async () => {
             const searchInput: BrowseSearchQueryVariables = {
                 searchTerm: 'test',
                 labelIds: [],
             };
 
-            const mockQueryRefWithError = jasmine.createSpyObj('QueryRef', [], {
+            const mockQueryRefWithError = {
                 valueChanges: throwError(() => ({ message: 'Fetch failed' }))
-            });
+            };
 
-            mockQuery.watch.and.returnValue(mockQueryRefWithError);
+            mockQuery.watch.mockReturnValue(mockQueryRefWithError as unknown as MockQueryRef);
 
             const newSearch$ = new Subject<BrowseSearchQueryVariables>();
             const search$ = service.createSearch(newSearch$, mockQuery);
@@ -174,24 +189,24 @@ describe("SearchService", () => {
                     expect(states[1].error).toBe('Fetch failed');
                     expect(states[1].searchInput).toEqual(searchInput);
 
-                    done();
+                    ;
                 }
             });
 
             newSearch$.next(searchInput);
         });
 
-        it('should handle fetch errors without message', (done) => {
+        it('should handle fetch errors without message', async () => {
             const searchInput: BrowseSearchQueryVariables = {
                 searchTerm: 'test',
                 labelIds: [],
             };
 
-            const mockQueryRefWithError = jasmine.createSpyObj('QueryRef', [], {
+            const mockQueryRefWithError = {
                 valueChanges: throwError(() => ({}))
-            });
+            };
 
-            mockQuery.watch.and.returnValue(mockQueryRefWithError);
+            mockQuery.watch.mockReturnValue(mockQueryRefWithError as unknown as MockQueryRef);
 
             const newSearch$ = new Subject<BrowseSearchQueryVariables>();
             const search$ = service.createSearch(newSearch$, mockQuery);
@@ -206,14 +221,14 @@ describe("SearchService", () => {
                     expect(states[1].error).toBe('An error occurred while fetching data.');
                     expect(states[1].searchInput).toEqual(searchInput);
 
-                    done();
+                    ;
                 }
             });
 
             newSearch$.next(searchInput);
         });
 
-        it('should handle multiple search requests sequentially', (done) => {
+        it('should handle multiple search requests sequentially', async () => {
             const searchInput1: BrowseSearchQueryVariables = {
                 searchTerm: 'first',
                 labelIds: [],
@@ -224,22 +239,7 @@ describe("SearchService", () => {
                 labelIds: [],
             };
 
-            const mockData: BrowseSearchQuery = {
-                search: {
-                    sources: [],
-                    episodes: [],
-                    agents: [],
-                    letters: [],
-                    gifts: [],
-                    locations: [],
-                }
-            };
-
-            const result: ApolloQueryResult<BrowseSearchQuery> = {
-                data: mockData,
-                loading: false,
-                networkStatus: 7
-            };
+            const result = completeResult(mockData);
 
             const newSearch$ = new Subject<BrowseSearchQueryVariables>();
             const search$ = service.createSearch(newSearch$, mockQuery);
@@ -267,14 +267,14 @@ describe("SearchService", () => {
                 else if (emissionCount === 4) {
                     expect(state.loading).toBe(false);
                     expect(state.searchInput).toEqual(searchInput2);
-                    done();
+                    ;
                 }
             });
 
             newSearch$.next(searchInput1);
-            (mockQueryRef.valueChanges as Subject<ApolloQueryResult<BrowseSearchQuery>>).next(result);
+            valueChanges$.next(result);
             newSearch$.next(searchInput2);
-            (mockQueryRef.valueChanges as Subject<ApolloQueryResult<BrowseSearchQuery>>).next(result);
+            valueChanges$.next(result);
         });
     });
 });

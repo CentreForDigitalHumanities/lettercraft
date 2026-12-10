@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, ViewChild } from "@angular/core";
+import { Component, DestroyRef, OnInit, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { AuthService } from "@services/auth.service";
 import { UserResponse, UserSettings } from "../models/user";
@@ -26,6 +26,7 @@ type UserSettingsForm = {
     selector: "lc-user-settings",
     templateUrl: "./user-settings.component.html",
     styleUrls: ["./user-settings.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class UserSettingsComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, HostBinding, Input } from '@angular/core';
+import { Component, HostBinding, Input, ChangeDetectionStrategy } from '@angular/core';
 import { actionIcons } from '@shared/icons';
 
 let nextID = 0;
@@ -7,6 +7,7 @@ let nextID = 0;
     selector: 'lc-collapsible-card',
     templateUrl: './collapsible-card.component.html',
     styleUrls: ['./collapsible-card.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CollapsibleCardComponent {

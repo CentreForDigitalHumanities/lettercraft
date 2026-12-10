@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnDestroy, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { ToastService } from "@services/toast.service";
@@ -21,7 +21,7 @@ import {
 import { FormStatus } from "../../shared/types";
 import { FormService } from "../../shared/form.service";
 import { ApolloCache } from "@apollo/client/core";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 
 interface LetterIdentification {
     name: string;
@@ -33,13 +33,15 @@ import { listWithQuotes, nameExamples } from "../../shared/utils";
     selector: "lc-letter-identification-form",
     templateUrl: "./letter-identification-form.component.html",
     styleUrls: ["./letter-identification-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LetterIdentificationFormComponent implements OnInit, OnDestroy {
     public id$ = this.formService.id$;
 
     public letter$ = this.id$.pipe(
-        switchMap((id) => this.letterQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.letterQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data.letterDescription),
         shareReplay(1)
     );
@@ -67,7 +69,7 @@ export class LetterIdentificationFormComponent implements OnInit, OnDestroy {
         private toastService: ToastService,
         private letterQuery: DataEntryLetterIdentificationGQL,
         private updateLetter: DataEntryUpdateLetterGQL
-    ) {}
+    ) { }
 
     ngOnInit(): void {
         this.formService.attachForm(this.formName, this.status$);
@@ -114,22 +116,20 @@ export class LetterIdentificationFormComponent implements OnInit, OnDestroy {
     private performMutation(
         letter: LetterIdentification,
         id: string
-    ): Observable<MutationResult<DataEntryUpdateLetterMutation>> {
-        return this.updateLetter.mutate(
-            {
+    ): Observable<Apollo.MutateResult<DataEntryUpdateLetterMutation>> {
+        return this.updateLetter.mutate({
+            variables: {
                 letterData: {
                     ...letter,
                     id,
                 },
             },
-            {
-                update: (cache) => this.updateCache(cache, id),
-            }
-        );
+            update: (cache) => this.updateCache(cache, id),
+        });
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryUpdateLetterMutation>
+        result: Apollo.MutateResult<DataEntryUpdateLetterMutation>
     ): void {
         const errors = result.data?.updateLetter?.errors;
         if (errors && errors.length > 0) {
@@ -143,7 +143,7 @@ export class LetterIdentificationFormComponent implements OnInit, OnDestroy {
         this.status$.next("saved");
     }
 
-    private updateCache(cache: ApolloCache<unknown>, id: string): void {
+    private updateCache(cache: ApolloCache, id: string): void {
         const identified = cache.identify({
             __typename: "LetterDescriptionType",
             id,

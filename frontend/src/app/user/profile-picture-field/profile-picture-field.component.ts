@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup } from '@angular/forms';
 import { AuthService } from '@services/auth.service';
@@ -15,20 +15,21 @@ const withTimestamp = () =>
     (url$: Observable<string | null | undefined>): Observable<string | null> =>
         url$.pipe(
             timestamp(),
-            map(({value, timestamp}) => value ? `${value}?t=${timestamp}` : null),
+            map(({ value, timestamp }) => value ? `${value}?t=${timestamp}` : null),
         );
 
 @Component({
     selector: 'lc-profile-picture-field',
     templateUrl: './profile-picture-field.component.html',
     styleUrls: ['./profile-picture-field.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
 })
 export class ProfilePictureFieldComponent {
     form = new FormGroup({
         file: new FormControl(''),
         fileData: new FormControl<File | null>(null),
-        clear: new FormControl<boolean>(false, { nonNullable: true}),
+        clear: new FormControl<boolean>(false, { nonNullable: true }),
     });
 
     submit$ = new Subject<typeof this.form.value>();
@@ -40,7 +41,7 @@ export class ProfilePictureFieldComponent {
         private authService: AuthService,
     ) {
         this.saved$ = this.submit$.pipe(
-            switchMap(({fileData, clear}) => this.submitData(fileData, clear)),
+            switchMap(({ fileData, clear }) => this.submitData(fileData, clear)),
             takeUntilDestroyed(),
             shareReplay(1),
         );
@@ -54,7 +55,7 @@ export class ProfilePictureFieldComponent {
 
         this.saved$.subscribe({
             next: () => this.resetForm(),
-        })
+        });
     }
 
     onFileChange(event: Event) {

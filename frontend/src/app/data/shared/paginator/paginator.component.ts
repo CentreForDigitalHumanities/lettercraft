@@ -1,4 +1,4 @@
-import { Component, Input } from "@angular/core";
+import { Component, Input, ChangeDetectionStrategy } from "@angular/core";
 import { Observable } from "rxjs";
 
 // These are the only properties needed for the paginator. This interface is
@@ -12,6 +12,7 @@ export interface Paginated {
 @Component({
     templateUrl: './paginator.component.html',
     selector: 'lc-paginator',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
 })
 export class PaginatorComponent {

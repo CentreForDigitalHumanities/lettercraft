@@ -1,4 +1,4 @@
-import { Component, DestroyRef } from "@angular/core";
+import { Component, DestroyRef, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
 import { ApolloCache } from "@apollo/client/core";
@@ -12,9 +12,9 @@ import {
     DataEntryEpisodeFormQuery,
     Entity,
 } from "generated/graphql";
-import { map, share, switchMap } from "rxjs";
+import { filter, map, share, switchMap } from "rxjs";
 import { FormService } from "../shared/form.service";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 import { Breadcrumb } from "@shared/breadcrumb/breadcrumb.component";
 
 type QueriedEpisode = NonNullable<DataEntryEpisodeFormQuery["episode"]>;
@@ -24,6 +24,7 @@ type QueriedEpisode = NonNullable<DataEntryEpisodeFormQuery["episode"]>;
     templateUrl: "./episode-form.component.html",
     styleUrls: ["./episode-form.component.scss"],
     providers: [FormService],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EpisodeFormComponent {
@@ -32,7 +33,8 @@ export class EpisodeFormComponent {
     public id$ = this.formService.id$;
 
     public data$ = this.id$.pipe(
-        switchMap((id) => this.episodeQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.episodeQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data),
         share()
     );
@@ -52,7 +54,7 @@ export class EpisodeFormComponent {
         private modalService: ModalService,
         private episodeQuery: DataEntryEpisodeFormGQL,
         private deleteEpisode: DataEntryDeleteEpisodeGQL
-    ) {}
+    ) { }
 
     public getBreadcrumbs(data: DataEntryEpisodeFormQuery): Breadcrumb[] {
         if (!data.episode) {
@@ -87,20 +89,18 @@ export class EpisodeFormComponent {
     private performDelete(episodeId: string, sourceId: string): void {
         this.deletingInProgress = true;
         this.deleteEpisode
-            .mutate(
-                {
+            .mutate({
+                variables: {
                     id: episodeId,
                 },
-                {
-                    update: (cache) => this.updateCache(cache, episodeId),
-                }
-            )
+                update: (cache) => this.updateCache(cache, episodeId),
+            })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((result) => this.onMutationResult(result, sourceId));
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryDeleteEpisodeMutation>,
+        result: Apollo.MutateResult<DataEntryDeleteEpisodeMutation>,
         sourceId: string
     ): void {
         this.deletingInProgress = false;
@@ -121,7 +121,7 @@ export class EpisodeFormComponent {
         this.router.navigate([`/data-entry/sources/${sourceId}`]);
     }
 
-    private updateCache(cache: ApolloCache<unknown>, episodeId: string): void {
+    private updateCache(cache: ApolloCache, episodeId: string): void {
         const identified = cache.identify({
             __typename: "EpisodeType",
             id: episodeId,

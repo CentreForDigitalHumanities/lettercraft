@@ -1,5 +1,5 @@
-import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from "@angular/core";
-import { combineLatest, map, Observable, startWith, Subject, switchMap, withLatestFrom, shareReplay } from "rxjs";
+import { Component, Input, OnChanges, OnDestroy, SimpleChanges, ChangeDetectionStrategy } from "@angular/core";
+import { combineLatest, filter, map, Observable, startWith, Subject, switchMap, withLatestFrom, shareReplay } from "rxjs";
 import { entityTypeNames, formStatusSubject } from "../../shared/utils";
 import { actionIcons } from "@shared/icons";
 import { FormService } from "../../shared/form.service";
@@ -33,6 +33,7 @@ interface EntityItem {
     selector: "lc-episode-entities-form",
     templateUrl: "./episode-entities-form.component.html",
     styleUrls: ["./episode-entities-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EpisodeEntitiesFormComponent implements OnChanges, OnDestroy {
@@ -67,7 +68,8 @@ export class EpisodeEntitiesFormComponent implements OnChanges, OnDestroy {
         private toastService: ToastService,
     ) {
         this.data$ = this.formService.id$.pipe(
-            switchMap(id => this.query.watch({ id }).valueChanges),
+            switchMap(id => this.query.watch({ variables: { id } }).valueChanges),
+            filter(result => result.dataState === "complete"),
             map(result => result.data),
             takeUntilDestroyed(),
         );
@@ -140,7 +142,8 @@ export class EpisodeEntitiesFormComponent implements OnChanges, OnDestroy {
             episode: episodeID,
             entityType: this.entityType,
         };
-        this.addMutation.mutate({ input }, {
+        this.addMutation.mutate({
+            variables: { input },
             update: cache => this.updateCacheOnAddRemove(episodeID, entityID, cache),
         }).subscribe({
             next: () => this.onSuccess(),
@@ -155,7 +158,8 @@ export class EpisodeEntitiesFormComponent implements OnChanges, OnDestroy {
             episode: episodeID,
             entityType: this.entityType,
         };
-        this.removeMutation.mutate(data, {
+        this.removeMutation.mutate({
+            variables: data,
             update: cache => this.updateCacheOnAddRemove(episodeID, entityID, cache)
         }).pipe(
         ).subscribe({
@@ -197,7 +201,7 @@ export class EpisodeEntitiesFormComponent implements OnChanges, OnDestroy {
         return foundEntities.sort((a, b) => a.name.localeCompare(b.name));
     }
 
-    private updateCacheOnAddRemove(episodeID: string, entityID: string, cache: ApolloCache<unknown>) {
+    private updateCacheOnAddRemove(episodeID: string, entityID: string, cache: ApolloCache) {
         cache.evict({
             id: cache.identify({
                 __typename: "EpisodeType",

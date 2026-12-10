@@ -1,4 +1,4 @@
-import { Component, Input } from "@angular/core";
+import { Component, Input, ChangeDetectionStrategy } from "@angular/core";
 import { FormControl } from "@angular/forms";
 import { actionIcons } from "@shared/icons";
 import { Observable } from "rxjs";
@@ -7,6 +7,7 @@ import { Observable } from "rxjs";
     selector: "lc-search-bar",
     templateUrl: "./search-bar.component.html",
     styleUrls: ["./search-bar.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SearchBarComponent {

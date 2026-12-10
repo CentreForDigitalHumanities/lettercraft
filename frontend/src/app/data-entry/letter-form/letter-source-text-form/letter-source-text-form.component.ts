@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnDestroy, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup } from "@angular/forms";
 import { ToastService } from "@services/toast.service";
@@ -20,7 +20,7 @@ import {
 } from "rxjs";
 import { FormService } from "../../shared/form.service";
 import { FormStatus } from "../../shared/types";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 
 interface LetterSourceText {
     book: string;
@@ -32,13 +32,15 @@ interface LetterSourceText {
     selector: "lc-letter-source-text-form",
     templateUrl: "./letter-source-text-form.component.html",
     styleUrls: ["./letter-source-text-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LetterSourceTextFormComponent implements OnInit, OnDestroy {
     private id$ = this.formService.id$;
 
     public letter$ = this.id$.pipe(
-        switchMap((id) => this.letterQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.letterQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data.letterDescription),
         shareReplay(1)
     );
@@ -64,7 +66,7 @@ export class LetterSourceTextFormComponent implements OnInit, OnDestroy {
         private toastService: ToastService,
         private letterQuery: DataEntryLetterSourceTextGQL,
         private updateLetter: DataEntryUpdateLetterGQL
-    ) {}
+    ) { }
 
     ngOnInit(): void {
         this.formService.attachForm(this.formName, this.status$);
@@ -119,17 +121,19 @@ export class LetterSourceTextFormComponent implements OnInit, OnDestroy {
     private performMutation(
         letterSourceText: LetterSourceText,
         id: string
-    ): Observable<MutationResult<DataEntryUpdateLetterMutation>> {
+    ): Observable<Apollo.MutateResult<DataEntryUpdateLetterMutation>> {
         return this.updateLetter.mutate({
-            letterData: {
-                ...letterSourceText,
-                id,
+            variables: {
+                letterData: {
+                    ...letterSourceText,
+                    id,
+                },
             },
         });
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryUpdateLetterMutation>
+        result: Apollo.MutateResult<DataEntryUpdateLetterMutation>
     ): void {
         const errors = result.data?.updateLetter?.errors;
         if (errors && errors.length > 0) {

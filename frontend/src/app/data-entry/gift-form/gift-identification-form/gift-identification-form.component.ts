@@ -1,9 +1,9 @@
-import { Component, DestroyRef, OnDestroy, OnInit } from "@angular/core";
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormGroup, FormControl, Validators } from "@angular/forms";
 import { ApolloCache } from "@apollo/client/core";
 import { ToastService } from "@services/toast.service";
-import { MutationResult } from "apollo-angular";
+import { Apollo } from "apollo-angular";
 import {
     DataEntryGiftIdentificationGQL,
     DataEntryUpdateGiftGQL,
@@ -38,13 +38,15 @@ type GiftIdentificationForm = {
     selector: "lc-gift-identification-form",
     templateUrl: "./gift-identification-form.component.html",
     styleUrls: ["./gift-identification-form.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GiftIdentificationFormComponent implements OnInit, OnDestroy {
     private id$ = this.formService.id$;
 
     public gift$ = this.id$.pipe(
-        switchMap((id) => this.giftQuery.watch({ id }).valueChanges),
+        switchMap((id) => this.giftQuery.watch({ variables: { id } }).valueChanges),
+        filter((result) => result.dataState === "complete"),
         map((result) => result.data.giftDescription),
         shareReplay(1)
     );
@@ -72,7 +74,7 @@ export class GiftIdentificationFormComponent implements OnInit, OnDestroy {
         private toastService: ToastService,
         private giftQuery: DataEntryGiftIdentificationGQL,
         private updateGift: DataEntryUpdateGiftGQL
-    ) {}
+    ) { }
 
     ngOnInit(): void {
         this.formService.attachForm(this.formName, this.status$);
@@ -129,22 +131,20 @@ export class GiftIdentificationFormComponent implements OnInit, OnDestroy {
     private performMutation(
         gift: GiftIdentification,
         id: string
-    ): Observable<MutationResult<DataEntryUpdateGiftMutation>> {
-        return this.updateGift.mutate(
-            {
+    ): Observable<Apollo.MutateResult<DataEntryUpdateGiftMutation>> {
+        return this.updateGift.mutate({
+            variables: {
                 giftData: {
                     ...gift,
                     id,
                 },
             },
-            {
-                update: (cache) => this.updateCache(cache, id),
-            }
-        );
+            update: (cache) => this.updateCache(cache, id),
+        });
     }
 
     private onMutationResult(
-        result: MutationResult<DataEntryUpdateGiftMutation>
+        result: Apollo.MutateResult<DataEntryUpdateGiftMutation>
     ): void {
         const errors = result.data?.updateGift?.errors;
         if (errors && errors.length > 0) {
@@ -158,7 +158,7 @@ export class GiftIdentificationFormComponent implements OnInit, OnDestroy {
         this.status$.next("saved");
     }
 
-    private updateCache(cache: ApolloCache<unknown>, id: string): void {
+    private updateCache(cache: ApolloCache, id: string): void {
         const identified = cache.identify({
             __typename: "GiftDescriptionType",
             id,

@@ -4,6 +4,7 @@ import {
     EventEmitter,
     Input,
     Output,
+    ChangeDetectionStrategy
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ModalService } from "@services/modal.service";
@@ -24,6 +25,7 @@ type QueriedEpisode = NonNullable<
     selector: "lc-episode-preview",
     templateUrl: "./episode-preview.component.html",
     styleUrls: ["./episode-preview.component.scss"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EpisodePreviewComponent {
@@ -42,7 +44,7 @@ export class EpisodePreviewComponent {
         private toastService: ToastService,
         private modalService: ModalService,
         private deleteEpisode: DataEntryDeleteEpisodeGQL
-    ) {}
+    ) { }
 
     public onClickDelete(episodeId: string): void {
         this.modalService
@@ -60,12 +62,10 @@ export class EpisodePreviewComponent {
 
     private performDelete(episodeId: string): void {
         this.deleteEpisode
-            .mutate(
-                { id: episodeId },
-                {
-                    update: (cache) => cache.evict({ fieldName: "source" }),
-                }
-            )
+            .mutate({
+                variables: { id: episodeId },
+                update: (cache) => cache.evict({ fieldName: "source" }),
+            })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((result) => {
                 const errors = result.data?.deleteEpisode?.errors;

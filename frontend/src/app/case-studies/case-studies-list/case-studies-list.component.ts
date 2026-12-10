@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { ViewCaseStudiesQuery } from 'generated/graphql';
 
 type CaseStudy = ViewCaseStudiesQuery['caseStudies'][number];
@@ -7,10 +7,11 @@ type CaseStudy = ViewCaseStudiesQuery['caseStudies'][number];
     selector: 'lc-case-studies-list',
     templateUrl: './case-studies-list.component.html',
     styleUrls: ['./case-studies-list.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CaseStudiesListComponent {
-    data = input.required<CaseStudy[]>()
+    data = input.required<CaseStudy[]>();
     activeID = input<string | null | undefined>();
 
     authorNames(item: CaseStudy): string {

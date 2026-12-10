@@ -1,11 +1,12 @@
 import { Injectable } from "@angular/core";
-import { ApolloQueryResult } from "@apollo/client/core";
+import { ObservableQuery } from "@apollo/client/core";
 import { Query as ApolloAngularQuery } from "apollo-angular";
 import { BrowseSearchQuery, BrowseSearchQueryVariables } from "generated/graphql";
 import {
     Observable,
     of,
     concat,
+    filter,
     map,
     switchMap,
     catchError,
@@ -37,8 +38,12 @@ export class SearchService {
         return newSearch$.pipe(
             switchMap((input) => {
                 const query$ = query
-                    .watch(input)
+                    .watch({ variables: input })
                     .valueChanges.pipe(
+                        filter(
+                            (result): result is ObservableQuery.Result<BrowseSearchQuery, "complete"> =>
+                                result.dataState === "complete"
+                        ),
                         map((result) =>
                             this.handleApolloResult<BrowseSearchQuery>(result, input)
                         ),
@@ -60,7 +65,7 @@ export class SearchService {
     }
 
     private handleApolloResult<T>(
-        result: ApolloQueryResult<T>,
+        result: ObservableQuery.Result<T, "complete">,
         searchInput: BrowseSearchQueryVariables,
     ): SearchState<T> {
         const errorMessage = this.handleApolloError(result);
@@ -80,10 +85,8 @@ export class SearchService {
         };
     }
 
-    private handleApolloError<T>(result: ApolloQueryResult<T>): string | null {
-        if (result.errors && result.errors.length > 0) {
-            return result.errors.map((e) => e.message).join(", ");
-        } else if (result.error) {
+    private handleApolloError<T>(result: ObservableQuery.Result<T>): string | null {
+        if (result.error) {
             return result.error.message;
         }
         return null;

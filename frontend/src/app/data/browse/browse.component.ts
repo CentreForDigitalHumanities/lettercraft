@@ -1,4 +1,4 @@
-import { Component } from "@angular/core";
+import { Component, ChangeDetectionStrategy } from "@angular/core";
 import { dataIcons, actionIcons, statusIcons } from "@shared/icons";
 import { FormGroup, FormControl } from "@angular/forms";
 import {
@@ -14,6 +14,7 @@ import _ from "underscore";
     selector: 'lc-browse',
     templateUrl: './browse.component.html',
     styleUrl: './browse.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false,
 })
 export class BrowseComponent {
